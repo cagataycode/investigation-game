@@ -64,16 +64,23 @@ save('dermis', np.stack((roughness,)*3,-1)*255, 79)
 save('skinDetail', np.stack((127-128*du, 127+128*dv, np.full_like(x, 255)),-1), 93)
 
 for name, age, rouge, beard, spots in [
-    ('rose',.17,.92,0,.76), ('peach',.32,.56,0,.18), ('amber',1,.4,0,.63),
+    ('rose',.17,.92,0,.76), ('peach',.36,.52,0,.52), ('amber',1,.4,0,.63),
     ('shaven',.27,0,.24,.13), ('umber',.59,0,1,.46), ('weathered',1,0,.38,.72)
 ]:
-    c = np.zeros((*x.shape, 3), np.float32) + [199,143,117]
+    c = np.zeros((*x.shape, 3), np.float32) + [197,145,124]
     def paint(delta, mask):
         c[:] += mask[...,None] * np.array(delta, dtype=np.float32)
     def shade(amount):
         c[:] += amount[...,None]
 
-    shade(2.4*noise(1)+2.95*noise(2)+2*veins+2.35*noise(8)-21*pits)
+    # Vary melanin and flushing on scales from single pores to whole cheeks.
+    shade(2.7*noise(1)+3.62*noise(2)+2.7*veins+2.95*noise(8)-27*pits)
+    shade(3.2*noise(32)+1.85*noise(64))
+    paint([4,-3,-4], noise(8)*(.3+.59*cheek+.45*nose))
+    paint([-9,-5,2], patch(5.15,-5.7,1.8,1.19)+patch(6.11,1.2,1.47,1.95))
+    paint([7,5,4], patch(3.41,-2.14,1.8,.69)+patch(0,-9.41,1.41,.63))
+    paint([-11,-6,-2], patch(1.71,.19,.53,.73)+patch(5.1,.06,.65,.56))
+    paint([3,-5,-5], patch(1.5,-4.13,.72,.74)+patch(2.3,-6.8,.73,.75))
     paint([1,-3,-3], noise(16)+.8*noise(32))
     paint([12,-12,-7], cheek*(.76+rouge*.51)+nose*.82+patch(12,-2,2.1,3.8)*.72)
     paint([3,-12,-6], patch(0, -1.6, 1.02, 2.75))
@@ -83,12 +90,17 @@ for name, age, rouge, beard, spots in [
     shade(-10*patch(3,1.42,2.62,.45)-12*patch(0,-5,1.6,.59)-13*patch(0,-7.83,1.66,.35))
     shade(-23*patch(.94,-4.47,.52,.18)-23*patch(2.53,-6.97,.28,.22))
     shade(-10*fall(fold/.26)*fall((y+5.73)/1.48)-2*fall(bag/.19)*patch(3,-1,1.52,.7))
-    shade(-age*(17*wrinkles+16*fall((fold+.022*veins)/.094)*fall((y+6)/1.75)))
-    freckles = blur(np.maximum(0, noise(1)-2.4), 1.04)
-    pigment = spots*(freckles*391+np.maximum(0, noise(4)-1.34)*16)
+    shade(-age*(25*wrinkles+16*fall((fold+.022*veins)/.094)*fall((y+6)/1.75)))
+    freckles = blur(np.maximum(0, noise(1)-2.55), 1.43)
+    pigment = spots*(freckles*752+np.maximum(0, noise(4)-1.24)*21)
     paint([-1,-1.1,-.82], pigment*(cheek+.6*nose+.3*age))
     paint([-29,-15,-9], beard*stubble*(.99+.13*noise(8)))
     shade(-beard*stubble*blur(np.maximum(0, noise(1)-1.17), .58)*81)
+    # Sparse, faded sun spots and fine asymmetric folds in older skin.
+    spots_map = blur(np.maximum(0, noise(2)-2.62), 1.93)
+    paint([-49,-52,-39], age*spots_map*(2.5*cheek+1.5*patch(5,1.1,2.1,2)))
+    furrow = a-.52-.12*(y-1.6)+.072*np.sin(3*y)+.03*veins
+    shade(-age*19*fall(furrow/.073)*patch(.59,1.9,.45,.84))
     paint([-15,-34,-19], lip)
     paint([-6,-23,-9], lip*rouge)
     shade(8*striations-11*lip*ramp(height*8)+9*lip*fall((height+.28)/.16))
