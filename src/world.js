@@ -179,7 +179,7 @@ function blocked(blocks,p,q){
  return false
 }
 function streetLife(make,areas){
- const actors=new Map()
+ const actors=new Map(),listener=new T.Vector3()
  const shadow=paint(64,64,g=>{
   const shade=g.createRadialGradient(32,32,1,32,32,32)
   shade.addColorStop(0,'#000000ad');shade.addColorStop(.38,'#00000072');shade.addColorStop(1,'#00000000')
@@ -214,7 +214,7 @@ function streetLife(make,areas){
    const turn=yaw-root.rotation.y
    root.rotation.y+=atan2(sin(turn),cos(turn))*(fresh?1:1-exp(-dt*(close?11:3)))
    if(fresh||d<13||t-a.last>.094){
-    a.update(t,false,talking===index)
+    a.update(t,false,talking===index,false,close?listener.set(player.x,1.65,player.z):null)
     a.last=t
    }
    a.x=x;a.z=z

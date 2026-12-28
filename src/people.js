@@ -1,3 +1,5 @@
+import {sculptHead} from './sculpt.js'
+import {complexion} from './complexion.js'
 import {dress,weave} from './tailor.js'
 import * as T from 'three'
 
@@ -89,13 +91,10 @@ function tailor(dst){
 }
 
 export async function people(DATA){
- const loader=new T.TextureLoader()
- const [sculpt,map,normalMap]=await Promise.all([
-  fetch(DATA['residents.bin']).then(r=>r.arrayBuffer()).then(readSculpt),
-  loader.loadAsync(DATA['residents.jpg']),loader.loadAsync(DATA['residentsN.jpg'])
+ const [sculpt,{skinMat,skinUV,hairMat,groom}]=await Promise.all([
+  fetch(DATA['residents.bin']).then(r=>r.arrayBuffer()).then(readSculpt),complexion(DATA)
  ])
- map.colorSpace=T.SRGBColorSpace
- const skinMat=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.72,.72),vertexColors:true,roughness:.62})
+ const wet=new T.MeshStandardMaterial({vertexColors:true,roughness:.27,side:T.DoubleSide})
  const wool=new T.MeshStandardMaterial({map:weave(),vertexColors:true,roughness:.84,side:T.DoubleSide})
  return function make(index,female,job){
   const i=index,police=i===22,killer=i===21||i===23,seed=i*73.42
@@ -112,7 +111,7 @@ export async function people(DATA){
   const waist=(female?14.1:16.5)+(width-.96)*10
   const eye=166,shoulder=145
   const hips=bone(null,0,89),chest=bone(hips,0,105),head=bone(chest,0,eye-7,1)
-  const jaw=bone(head,0,eye-2,3),lid=bone(head,0,eye-.15,10.25)
+  const jaw=bone(head,0,eye-2,3)
   const sides=[-1,1].map(s=>{
    const arm=bone(chest,s*19.4,shoulder),fore=bone(arm,s*19.4,114),hand=bone(fore,s*19.4,89)
    const thigh=bone(hips,s*9,89),shin=bone(thigh,s*9,49),foot=bone(shin,s*9,8)
@@ -122,11 +121,9 @@ export async function people(DATA){
   const coat=coats[i],hair=shades[[1,3,2,0,5,6,0,4,1,2,5,6,3,4,1,6,0,1,4,0,5,2,0,2][i]]
   const ivory=0xddd4bd,coal=0x211c19,leather=0x37261e,brass=0xb99c63
   const cuff=police?0x2d3b4e:C(coat).multiplyScalar(.69)
-  const faceW=(female?.943:1)+.066*cos(seed+4),faceH=(female?.938:1)+.045*sin(seed)
-  const eyes=[-1,1].map(s=>bone(head,s*3.25*faceW,eye-.15*faceH,10.25))
-  const tint=C(0xffede1).multiplyScalar(1.11+.18*sin(seed+1))
-  const chin=(female?.70:.84)+.07*sin(seed+2)
-  const nose=(female?-.99:-.22)+.54*cos(seed)
+  const locks=surface(),optics=surface()
+  const {faceW,faceH,nose,brows,project,animate}=sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics})
+  const tint=C(0xffffff)
   function sculptPart(part,b,side){
    const {name,n,p,uv,normal,tri}=part,base=skin.count()
    for(let j=0;j<n;j++){
@@ -138,82 +135,25 @@ export async function people(DATA){
      x=x*side+b.at.x;y+=b.at.y
      if(killer)c=C(0x453931)
     }else{
-     const sideX=abs(x),front=smooth(3,8,z)
-     const neck=(1-smooth(-15,-4,y))*(1-smooth(1.4,7,z))
-     const dist=Math.hypot(sideX-3.25,y+.15,z-7.25)
-     if(name==='face'&&dist<2.1&&y>-.3){
-      w=(1-smooth(1.51,2.1,dist))*smooth(-.23,.1,y-.09*(sideX-3.35))
-      blend=lid
-     }
-     if(name==='eyes'){c=C(0xe9ddd2);w=1;blend=eyes[x<0?0:1]}
-     if(name==='face'&&female&&z>8.5&&Math.hypot(x*.32,(y+7.38+.055*x*x)*.9)<1)c=C(0xe59a90)
-     // Narrow the mandible independently from the cheeks and tuck the neck inside the collar.
-     x*=faceW*mix(chin,1,smooth(-11,-2.5,y))*mix(1,.59,neck)
-     // Soften the broken bridge and vary cheek fullness without moving the eyelids.
-     x-=.44*bell(y+1.9,1.3)*smooth(8.5,10.5,z)*bell(sideX,1.7)
-     z+=(.24+.32*sin(seed))*bell(y+4.8,2.1)*bell(sideX-4.1,1.66)*front
-     z+=nose*bell(sideX,1.93)*bell(y+3.45,2.2)*front
-     z-=front*bell(y-1.6,1.18)*(female?.77:.22)
-     z=mix(z,z*.51-1.4,neck)
-     z+=3
-     y=eye+faceH*y+front*bell(y+7.8,1.5)*smooth(1,3,sideX)*.27
+     c=C(0x8e7568)
+     x*=faceW
+     y=eye+faceH*(y+(name==="upper"?.28:.4))
+     z+=2.79
     }
-    skin.vertex(b,x,y,z,c,uv[2*j]/65535,uv[2*j+1]/65535,blend,w,normalV)
+    skin.vertex(b,x,y,z,c,...skinUV(name,x,y,z,uv[2*j]/65535,uv[2*j+1]/65535),blend,w,normalV)
    }
    for(let j=0;j<tri.length;j+=3)
     skin.tri.push(base+tri[j],base+tri[j+(side<0?2:1)],base+tri[j+(side<0?1:2)])
   }
-  for(const part of sculpt.slice(0,4))sculptPart(part,head,1)
+  for(const part of sculpt.slice(2,4))sculptPart(part,head,1)
   for(const {hand,s} of sides)sculptPart(sculpt[4],hand,s)
-  // The head sculpt ends along the hairline. A swept cap of hair continues it down to the nape.
-  const bun=female&&[1,8,14,18,20].includes(i),bob=female&&!bun
-  loft(head,hair,[[156,4.7,4.2,-2],[159,6.8,6,-1.7],[164,7.77,7.4,-.9],[167,8.5,9.7,.3],[170,8.52,10.64,1.8],[172,8.25,10.55,2.1],[175,7,9,2],[177.4,4.4,6.4,1.8],[178.4,.01,.01,2]],32,.17,(p,a,k)=>{
-   p.x*=faceW
-   if(k<5)p.y+=(5-k)*2.12*max(0,cos(a))
-   p.y+=.36*sin(3*a+seed)
-  })
-  if(bun)ball(head,hair,0,161,-8.6,5.17,5.3,4.1,0,16)
-  const moustache=[0,5,7,9,13,15,19,22].includes(i)
-  for(const s of [-1,1]){
-   const brow=2.12*faceH,down=female?.68:.15
-   cord(head,hair,[[1.18*s*faceW,eye+1.23,14.05-down],[3*s*faceW,eye+brow,13.69-down],[4.4*s*faceW,eye+brow,12.96-down],[5.53*s*faceW,eye+1.69,11.86-down]],female?.245:.36)
-   ball(head,hair,s*7.32*faceW,166.1,5.5,1.03,3.98,1.65,-s*.13)
-   if(bob||bun){
-    ball(head,hair,s*6.86*faceW,164,1,bob?2.91:2.33,bob?8.7:6.12,6.4,s*.07,14)
-    ball(head,hair,s*6.46*faceW,169.5,8,2.4,4.82,3.48,s*.36,14)
-    for(let k=0;k<6;k++)
-     cord(head,C(hair).multiplyScalar(.77+k*.11),[[s*(3+k*.47),174,10.3-k*.22],[s*(6+k*.32),171,11.3-k*.39],[s*(7+k*.27),168,9.1-k*.42],[s*(7.4+k*.34),165,5.3-k*.35]],.28)
-    if(i===1||i===20)ball(head,brass,s*7.84,161.4,5.05,.51,.86,.51)
-   }
-   if(moustache){
-    const y=eye-6.39*faceH,z=13.23+nose*.19
-    ball(head,hair,s*1.52,y,z-.32,1.94,.76,.98,-s*.28,14)
-    for(let k=0;k<9;k++){
-     const a=k/9
-     cord(head,C(hair).multiplyScalar(.69+.72*sin(8*k)**2),
-      [[s*(.22+a*2),y+.65,z+.03-a*.37],[s*(.67+a*2),y+.27,z+.57-a*.53],[s*(1.34+a*2.16),y-.42-a*.63,z+.52-a*.91]],.122,4)
-    }
-   }
-   if([5,14,18,20].includes(i)){
-    for(let k=0;k<2;k++){
-     const path=[]
-     for(let j=0;j<=8;j++){const a=PI*(j/8+k);path.push([s*(3.46+2.32*cos(a)),165.62+2.09*sin(a),14.14-.45*cos(a)])}
-     cord(head,0x826849,path,.098)
-    }
-    cord(head,0x826849,[[s*1.24,166,14.52],[0,166.52,14.61],[-s*1.24,166,14.52]],.105)
-    cord(head,0x826849,[[s*5.71,166,13.7],[s*7.63,166.4,8],[s*7.91,167,2.43]],.096)
-   }
-  }
-  if(i===15||i===19){
-   ball(jaw,hair,0,eye-11.8*faceH,10.75,4.34,i===15?3.62:2.23,3.08)
-   for(const s of [-1,1])ball(jaw,hair,s*4.44,157.5,9.22,1.91,4.31,2.9,s*-.61)
-  }
+  groom({i,female,police,killer,seed,head,jaw,eye,faceW,faceH,nose,hair,brass,loft,ball,cord,patch,model,root,skin,cloth,locks,project,brows})
   const flat=[2,3,9,13,15,17,19].includes(i),peak=police||i===7
   if(peak||flat){
    const hat=flat?(i%2?0x4a4036:0x554f43):coat
    loft(head,hat,[[169.1,8.65,11.51,2],[170,9,11.8,2],[172.9,9.29,11.89,2],[173.1,9.45,12,2],[175,11.43,13.47,2],[177.76,11.39,13.84,2],[178.3,10.94,13.61,2],[179.21,6.4,9,2],[179.5,0,0,2]],28,flat?.15:.04,(p,a,k)=>{
-    if(flat&&k>2){p.y-=max(0,cos(a))*4.3;p.z+=1.46}
-    else if(peak&&k>3)p.y+=cos(a)*1.64
+    if(flat&&k>2){p.y-=max(0,cos(a))*(k===8?0:k===7?1.7:4.3);p.z+=1.46}
+    else if(peak&&k>3&&k<8)p.y+=cos(a)*1.64
    })
    ball(head,peak?0x191719:hat,0,169.59,12,8.7,.46,5.5,0,24)
    if(peak){
@@ -229,14 +169,15 @@ export async function people(DATA){
    ball(head,hat,0,169.82,2,female?12.4:14.2,.51,16,0,30)
    loft(head,female?0x723f35:coal,[[170,9.82,12.48,2],[172.68,9.92,12.43,2]],28)
   }else{
-   ball(head,hair,-1.9,173.2,9.1,5.62,2.63,3.99,.23,18)
    if(i===8)loft(head,ivory,[[172.42,9.41,11,2],[176,11.41,11.4,2],[180,8,9.71,2],[180.1,0,0,2]],20,.21)
   }
 
   dress({i,female,police,killer,seed,width,waist,hips,chest,sides,cloth,loft,ball,cord,patch,coat,ivory,coal,leather,brass,cuff})
   model.updateMatrixWorld(true)
   const skeleton=new T.Skeleton(bones)
-  skin.attach(model,skeleton,skinMat);cloth.attach(model,skeleton,wool)
+  skin.attach(model,skeleton,skinMat(i,female));cloth.attach(model,skeleton,wool)
+  optics.attach(model,skeleton,wet)
+  if(locks.count())locks.attach(model,skeleton,hairMat)
   model.scale.set(width*.01,height*.01,.01)
 
   // Some residents hold one wrist low in front. Others favour a bent elbow.
@@ -245,7 +186,7 @@ export async function people(DATA){
   const restBend=.27+.38*(.5+.5*cos(seed*1.6))
   let walk=0,speech=0,prayer=0,last
   const down=V(0,-1,0),aim=V(),turn=new T.Quaternion(),offset=new T.Quaternion()
-  function update(t,moving=false,talking=false,ritual=false){
+  function update(t,moving=false,talking=false,ritual=false,listener=null){
    const dt=last===undefined||t<last?1:t-last
    last=t
    walk=mix(walk,+!!moving,1-exp(-11*dt))
@@ -262,13 +203,10 @@ export async function people(DATA){
    chest.rotation.set(.035+loose*(.033+.042*cos(seed))+.011*breath+.065*walk+.149*prayer+.041*speech*accent,
     loose*.118*sin(seed+2)-.081*step*walk+.035*sway*(1-walk),idle*.053*leading-.021*sway-.02*walk*cos(phase))
    const blink=bell((t+index*.17)%(3.4+.84*cos(seed))-.3,.073)
-   const glance=Math.tanh(3.2*sin(t*1.33+seed)+sin(t*3.6))
-   for(const e of eyes)e.rotation.set(.045*loose*cos(t*.92+seed),.095*loose*glance,0)
    head.rotation.set((police?.169:0)+loose*(.051+.108*sin(seed+1))+.023*sin(t*1.7+seed)+.056*speech*accent+.36*prayer-.051*walk,
     .101*loose*cos(seed)+.171*sin(.84*t+seed)*(1-.84*speech)*(1-prayer)+.034*sin(t*2.73),
     idle*(.092*cos(seed*1.73)-.046*leading)+.039*sin(t*1.26+seed)+.031*speech*accent)
-   lid.rotation.x=.88*max(blink,prayer)
-   jaw.rotation.x=.142*opening
+   animate(t,speech,opening,prayer,loose,blink,accent,listener)
    for(const {s,arm,fore,hand,thigh,shin,foot} of sides){
     // Solve the hip and knee against an ankle target. The returning foot clears the ground.
     const swing=max(0,s*cos(phase)),lift=walk*9.3*swing*swing
