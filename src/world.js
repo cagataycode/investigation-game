@@ -143,7 +143,7 @@ function settlement(engine,name){
   const g=o.geometry
   o.receiveShadow=true
   // Small trim gets contact shadows in screen space.
-  o.castShadow=!['bulb','glass','dark','brass','iron','earth','road','dirt','beck'].includes(o.name)
+  o.castShadow=!['bulb','glass','pane','dark','brass','iron','earth','road','dirt','beck'].includes(o.name)
   if(g.userData.far&&o.parent===kit.group)lod.push({o,g})
   if(o.parent===kit.group){o.updateMatrix();o.matrixAutoUpdate=false}
  })

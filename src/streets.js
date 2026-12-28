@@ -1,10 +1,12 @@
+import {displays} from './displays.js'
 // The front of a building is at z=0. Its rooms extend in -Z.
 // All trim, signs and lights are placed in that same frame.
 export function streets(k, area, api) {
  const {box,ball,line,wire,rod,v,rf,plane,local,world,block,dynamic}=k
  const {PI,atan2,hypot,sin,cos}=Math
  const side=[-1,1], turn=PI/2, anim=[]
- const green=[.27,.91,.76], red=[1.32,.34,.25], ink=[.28,.39,.45], slate=[.138,.37,.79]
+ const {room,counter,pane}=displays(k,lamp)
+ const green=[.32,.69,.54], red=[.89,.32,.246], ink=[.28,.39,.45], slate=[.138,.37,.79]
  const front=(x,z,a,fn)=>local(x,0,z,a,fn)
  function sign(x,y,z,w,h,label,bg='#192e29',fg='#e8cc92'){
   const p=world(x,y,z),dir=world(0,0,1).sub(world(0,0,0))
@@ -24,25 +26,37 @@ export function streets(k, area, api) {
    lamp(0,-.13,0,power)
   })
  }
- function sash(x,y,w,h,lit,trim=ink,shutters=false,shop=false){
+ function sash(x,y,w,h,lit,trim=ink,shutters=false,shop=null,deep=false){
   local(x,y,0,0,()=>{
-   box('dark',0,0,.026,w+.24,h+.21,.06,.65)
-   box(lit?'glass':'plain',0,0,.065,w,h,.032,lit?rf(.58,1):[.027,.049,.062])
-   const nx=shop?Math.max(3,Math.round(w/.4)):3
-   for(let j=1;j<nx;j++)box('beam',w*(j/nx-.5),0,.105,j%3===0?.062:.026,h,.044,1.14)
-   for(let j of [-.25,.04,.32])box('beam',0,h*j,.11,w,j===.04?.065:.025,.055,1.09)
+   if(shop||deep){
+    if(shop)counter(w,h,shop,lit)
+    else room(w,h,lit)
+   }else box(lit?'glass':'plain',0,0,.036,w,h,.032,lit?rf(.31,.59):[.027,.049,.062])
+   const nx=shop?Math.round(w/(shop==='GOLDEN HARE'?.368:.572)):w>.9?3:2
+   pane(0,0,.073,w,h)
+   for(let j=1;j<nx;j++){
+    const mid=shop&&j%3===0
+    box('beam',w*(j/nx-.5),0,.097,mid?.054:.021,h,mid?.092:.043,1.14)
+    if(mid)box('paint',w*(j/nx-.5),0,.146,.039,h,.021,trim)
+   }
+   for(let j of shop?[-.236,.046,.289]:[-.255,.02,.262])box('beam',0,h*j,.102,w,j===.02||j===.289?.054:.022,.057,1.19)
    for(let s of side){
-    box('paint',s*(w+.09)/2,0,.11,.092,h+.2,.145,trim)
+    box('paint',s*(w+.06)/2,0,.062,.105,h+.2,.202,trim)
+    box('beam',s*(w-.027)/2,0,.157,.028,h,.023,1.31)
     box('paint',0,s*(h+.092)/2,.121,w+.211,.087,.164,trim)
     box('beam',s*(w-.021)/2,0,.131,.032,h,.034,1.37)
-    if(shutters)local(s*(w/2+.11),0,.125,-s*rf(.07,.38),()=>{
+    if(shutters)local(s*(w/2+.066),0,.227,-s*rf(.07,.38),()=>{
      box('paint',s*w/4,0,0,w*.486,h+.06,.058,green)
-     for(let q of side)box('iron',s*w*.184,h*q*.324,.042,w*.37,.05,.028,.33)
+     for(let q of side){
+      box('iron',s*w*.184,h*q*.324,.042,w*.37,.05,.028,.33)
+      rod('iron',0,h*q*.324,.042,.022,.134,.51)
+      for(let f of [.06,.32])ball('iron',s*w*f,h*q*.324,.057,.024,.024,.014,.61)
+     }
      for(let q=1;q<4;q++)box('beam',s*w*q/8,0,.032,.009,h,.01,.37)
     })
    }
    box(shop?'paint':'masonry',0,-h/2-.133,.116,w+.33,.09,.326,shop?trim:.86)
-   box(shop?'paint':'rock',0,h/2+.133,.061,w+.31,.096,.212,shop?trim:1.28)
+   box(shop?'paint':'rock',0,h/2+.133,deep?.132:.061,w+.31,.096,.212,shop?trim:1.28)
   })
  }
  function door(x,trim,lit=false){
@@ -60,8 +74,20 @@ export function streets(k, area, api) {
    for(let i of [-1,0,1])box('beam',i*.223,1.73,.215,.024,.816,.041,.88)
    box('beam',0,1.85,.218,.9,.03,.044,.88)
    box('paint',0,2.38,.184,1.55,.18,.38,trim)
-   box('brass',.474,1.07,.221,.08,.234,.029)
-   ball('brass',.474,1.087,.284,.088,.088,.095)
+   pane(0,1.73,.201,.887,.808)
+   for(const s of side){
+    box('beam',s*.561,1.217,.271,.029,2.218,.059,.84)
+    box('paint',s*.651,1.247,.354,.099,2.302,.041,trim)
+    box('paint',s*.651,.217,.364,.173,.317,.062,trim)
+    box('paint',s*.651,2.242,.365,.193,.111,.063,trim)
+    box('iron',-.536,1.185+s*.738,.189,.032,.122,.043,.43)
+   }
+   box('beam',0,2.274,.362,1.402,.048,.041,.86)
+   box('paint',0,2.477,.19,1.601,.054,.431,trim)
+   box('brass',.474,1.07,.201,.069,.207,.019)
+   line('brass',v(.474,1.087,.201),v(.474,1.087,.268),.019,.94)
+   ball('dark',.474,1.015,.212,.014,.028,.007)
+   ball('brass',.474,1.087,.284,.065,.065,.067)
    box('brass',0,.77,.219,.326,.081,.037)
    box('dark',0,.776,.24,.286,.025,.014)
    box('rock',0,.065,.322,1.505,.139,.611,1.5)
@@ -185,12 +211,22 @@ export function streets(k, area, api) {
  }
  function shop(w,label,tint,bg){
   const pub=label==='GOLDEN HARE',fruit=label==='S. BELL & SON'
-  box('paint',0,1.6,.062,w,3.2,.133,tint)
+  box('paint',0,2.876,0,w,.764,.291,tint)
+  for(const i of side)box('paint',i*(w/4+.37),.324,0,w/2-.74,.686,.291,tint)
   local(0,0,.131,0,()=>{
-   door(0,tint,pub)
+   local(0,0,-.483,0,()=>door(0,tint,pub))
+   box('masonry',0,.057,.058,1.578,.133,.719,1.19)
+   box('beam',0,2.482,-.126,1.636,.083,.792,.72)
+   for(const i of side){
+    box('paint',i*.734,1.273,-.197,.153,2.508,.624,tint)
+    box('paint',i*(w/2-.172),1.324,-.076,.371,2.65,.282,tint)
+   }
    for(let i of side){
     let cx=i*(w/4+.296),span=w/2-1.42
-    sash(cx,1.639,span,1.78,pub||fruit||rf()<.46,tint,false,true)
+    sash(cx,1.639,span,1.78,pub||fruit||rf()<.32,tint,false,label)
+    box('beam',cx,.707,.162,span+.27,.049,.265,.89)
+    box('paint',cx,.581,.151,span+.269,.035,.126,tint)
+    box('paint',cx,.115,.138,span+.269,.085,.179,tint)
     for(let j=0;j<4;j++){
      let x=cx+span*(j/4-.375)
      box('beam',x,.349,.041,span/4-.048,.426,.1,.7)
@@ -198,6 +234,8 @@ export function streets(k, area, api) {
     }
     for(let p of [.818,w/2-.175]){
      box('paint',i*p,1.407,.154,.211,2.814,.29,tint)
+     for(const j of side)box('paint',i*p+j*.085,1.503,.307,.029,2.041,.039,tint)
+     box('paint',i*p,1.491,.301,.092,1.921,.027,tint)
      for(let [y,b,h] of [[.205,.287,.41],[.438,.34,.069],[2.603,.268,.107],[2.696,.322,.088]])
       box('paint',i*p,y,.163,b,h,.358,tint)
     }
@@ -214,14 +252,7 @@ export function streets(k, area, api) {
     rod('beam',-2.37,.828,1.009,.432,.065,.98,.432,24)
     for(let j=0;j<3;j++)local(-2.37,0,1.009,j*2*PI/3,()=>line('iron',v(0,.29,0),v(.305,.031,0),.026,.49))
     block(-2.37,1.009,.78,.78,.87)
-    for(let x of [-2.4,2.4]){
-     lamp(x,1.718,.441,8)
-     for(let j=-4;j<=4;j++){
-      const xx=x+j*.29, h=rf(.132,.228)
-      rod('paint',xx,.773+h/2,.207,.047,h,green)
-      rod('paint',xx,.811+h,.207,.024,.094,green)
-     }
-    }
+
    }
    if(fruit){
     awning(w-.41)
@@ -235,21 +266,39 @@ export function streets(k, area, api) {
     block(-3.39,1.168,.54,.51,.85)
     crate(2.5,0,.79,true)
     block(2.5,.79,.74,.5,.5)
-    lamp(-2.23,1.73,.54,6)
+
    }
   })
  }
  function house(x,z,yaw,w,d,h,wall,tint,label,trim=green,bg='#1a332b'){
   front(x,z,yaw,()=>{
    const trading=!!label
-   box(wall,0,h/2-.14,-d/2,w,h+.28,d,tint,3.5)
+   // Continuous brick courses across the piers, lintels and reveals.
+   const depth=trading?1.39:.846,span=wall==='rock'?2.29:3.34
+   const u=rf(),t=rf()
+   function wallPiece(left,right,bottom,top){
+    if(right<=left||top<=bottom)return
+    box(wall,(left+right)/2,(top+bottom)/2,-depth/2,right-left,top-bottom,depth,tint,span,[u+left/span,t+bottom/span])
+   }
+   box(wall,0,h/2-.14,-(d+depth)/2,w,h+.28,d-depth,tint,span)
    block(0,-d/2+.139,w,d+.278)
-   box('rock',0,.186,-d/2,w+.067,.681,d+.062,1.21)
-   roof(w,d,h,Math.min(2.43,d*.343),wall,tint)
+   for(const j of side)box(wall,j*(w/2-.063),h/2,-depth/2,.126,h,depth,tint,span)
+   box('rock',0,.186,-(d+.84)/2,w+.067,.681,d-.778,1.21)
+   roof(w,d,h,Math.min(2.94,d*rf(.317,.464)),wall,tint)
+   let cursor=trading?3.2:2.483
    if(trading)shop(w,label,trim,bg)
    else{
-    door(0,trim)
-    for(let j of side)sash(j*w*.283,1.616,1.013,1.141,rf()<.59,trim,w>7.1)
+    local(0,0,-.209,0,()=>door(0,trim))
+    for(let j of side){
+     const pier=(a,b,y,z)=>j<0?wallPiece(-b,-a,y,z):wallPiece(a,b,y,z)
+     const x=w*.283
+     pier(.683,x-.521,-.28,cursor)
+     pier(x+.521,w/2-.126,-.28,cursor)
+     pier(x-.521,x+.521,-.28,1.025)
+     pier(x-.521,x+.521,2.206,cursor)
+     box('rock',j*(w/4+.367),.19,-.397,w/2-.732,.671,.857,1.13)
+     local(j*x,1.616,-.167,0,()=>sash(0,0,1.013,1.141,rf()<.63,trim,w>7.1,null,true))
+    }
     if(area==='village')shade(0,2.513,.637,7)
    }
    for(let s of side){
@@ -265,11 +314,21 @@ export function streets(k, area, api) {
    })
    pipe(w/2-.17,h)
    const n=w>=9?4:w>=6.5?3:2
-   for(let level=0;level<(h>7.8?2:h>4.61?1:0);level++){
+   for(let level=h>7.8?1:0;h>4.61&&level>=0;level--){
     const y=h-1.36-level*2.52
-    for(let j=0;j<n;j++)sash((j/n+.5/n-.5)*w,y,1.074,1.50,rf()<.38,trim)
-    box('masonry',0,y-1.047,.063,w,.084,.162,.91)
+    wallPiece(.126-w/2,w/2-.126,cursor,y-.766)
+    let left=.126-w/2
+    for(let j=0;j<n;j++){
+     const x=(j/n+.5/n-.5)*w
+     wallPiece(left,x-.551,y-.766,y+.766)
+     local(x,y,-.178,0,()=>sash(0,0,1.074,1.5,rf()<.31,trim,false,null,true))
+     left=x+.551
+    }
+    wallPiece(left,w/2-.126,y-.766,y+.766)
+    cursor=y+.766
+    if(trading)box('masonry',0,y-1.047,.063,w,.084,.162,.91)
    }
+   wallPiece(.126-w/2,w/2-.126,cursor,h)
    box('beam',0,h-.191,.09,w,.173,.235,.81)
    for(let j=-w/2+.25;j<w/2;j+=.53)box('beam',j,h-.164,.223,.09,.148,.387,.96)
   })
@@ -559,5 +618,7 @@ export function streets(k, area, api) {
  }
  if(area==='town')town()
  else village()
+ // Preserve the landscape random sequence when shop stock or trim changes.
+ k.reseed(area==='town'?1826348501:3431628875)
  return (t,night)=>anim.forEach(update=>update(t,night))
 }
