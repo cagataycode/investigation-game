@@ -77,8 +77,7 @@ function weather(DATA){
 // Coordinates follow the same east and south axes as the playable streets, in metres.
 const buildings={
  town:[[-12,-17.5,6.5,7.5,'Drapers'],[-10,-10,4.5,7.5,'Bakery'],[-10,2.5,4.5,11,'Bell & Son'],[-12,13.5,6.5,8.5,'Books'],
- [5.5,-17,6,7.5,'Post Office'],[5.5,-9.5,6,7.5,'Chemist'],[5.5,-2,6,10,'Golden Hare'],[5.5,10,6,12,'Police'],
- [-19,-10,9,4,''],[-19,6,9,6,'']],
+ [5.5,-17,6,7.5,'Post Office'],[5.5,-9.5,6,7.5,'Chemist'],[5.5,-2,6,10,'Golden Hare'],[5.5,10,6,12,'Police']],
  village:[[-4,-23,8,6,'Chapel'],[-13,-14,6,7,''],[7,-14,6,7,''],[-11,-5,5,6,'Mill'],[-12,10,5,8,''],[6,.5,6,8,''],[6,10,6,7,'']]
 }
 function streetMap(s,player,people,point){
@@ -92,8 +91,8 @@ function streetMap(s,player,people,point){
  <path d="M0 0V.6" stroke="#846747" stroke-width=".12"/></pattern></defs>
  <g font-family="Baskerville,serif" font-size="1.52" fill="#402c19" text-anchor="middle">
  <path d="${town?'M-4 -24V-3H-19V3H-4V23M4 -24V23':'M-4 -16V1H-11V7H-4V20M4 -16V-6H17V0H4V20'}" fill="none" stroke="#76634a" stroke-width=".14" stroke-dasharray=".65 .35"/>
- ${buildings[s.area].map(([x,z,w,d,name])=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="url(#lines)" stroke="#624e38" stroke-width=".17"/>${name?label(x+(x<0?-3.8:w+5.25),z+d/2,name):''}`).join('')}
- ${town?label(-13,4.35,'Tradesmen’s Yard'):label(14,2,'Apple shed')+label(-10,8.35,'Loading bay')}
+ ${buildings[s.area].map(([x,z,w,d,name])=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="url(#lines)" stroke="#624e38" stroke-width=".17"/>${name?label(x+(x<0?-6:w+5.25),z+d/2,name):''}`).join('')}
+ ${town?label(-16.9,4.65,'Tradesmen’s Yard'):label(14,2,'Apple shed')+label(-10,8.35,'Loading bay')}
  ${label(20,-21,'N')}<path fill="currentColor" d="M20 -20l-1.1 4L20 -17l1.1 1z"/>
  ${people.filter(p=>p.area===s.area).map(p=>dot(p,.44,'#53402b')).join('')}
  ${dot(bus,.96,'#342c21')}<text font-size="1.27" x="${bus.x}" y="${bus.z+.43}" fill="#f3e7c8">B</text>
