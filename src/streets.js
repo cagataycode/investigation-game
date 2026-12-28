@@ -355,9 +355,60 @@ export function streets(k, area, api) {
    lamp(.64,2.346,-d*.569,5)
   })
  }
+ // Individual Yorkstone flags, with a bevel catching light around each worn edge.
+ function paving(){
+  function slab(x,z,w,d,y,c){
+   const b=.013,u=rf(),t=rf()
+   const corners=(e,h)=>[v(x-w/2+e,h,z+d/2-e),v(x+w/2-e,h,z+d/2-e),v(x+w/2-e,h,z-d/2+e),v(x-w/2+e,h,z-d/2+e)]
+   const top=corners(b,y),rim=corners(0,y-.012)
+   const light=[c*.82,c*.95,c,c*.91]
+   plane('flag',...top,light,[u,t,u+w/1.82,t+d/1.82])
+   for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    plane('lime',rim[i],rim[j],top[j],top[i],[.12,.12,c*.92,c*.92],[u,t,u+(i%2?d:w)/1.82,t+.014])
+   }
+  }
+  for(const s of side){
+   for(let j=0;j<3;j++){
+    const width=.684
+    for(let start=-23.981;start<23.78;){
+     const d=rf(.686,1.176),z=start+d/2
+     if(s>0||Math.abs(z)>2.24)slab(s*(3.46+(j+.5)*width),z,width-.005,d-.006,rf(.012,.018),rf(.39,.55)*(j===2?.66:1))
+     start+=d
+    }
+   }
+   for(let i=-24;i<24;i++){
+    if(s<0&&Math.abs(i+.5)<2)continue
+    slab(3.35*s,i+.5,.212,.994,.022,rf(.42,.56))
+    if(i%8===0)front(3.058*s,i+.5,0,()=>{
+     for(let q of side){
+      box('iron',q*.149,-.029,0,.027,.02,.551,.36)
+      box('iron',0,-.029,q*.269,.328,.02,.037,.36)
+      for(let j of side)rod('iron',j*.127,-.016,q*.27,.012,.008,.61)
+     }
+     box('iron',0,-.029,0,.019,.018,.524,.43)
+    })
+   }
+  }
+ }
  function bus(x,z,name){
   front(x,z,-turn+.44,()=>{
-   rod('iron',0,1.3,0,.045,2.61,.46)
+   rod('iron',0,1.337,0,.041,2.713,.42,.037,12)
+   for(const [y,r,h] of [[.055,.129,.11],[.128,.112,.037],[.681,.098,.039],[.742,.087,.033],[1.936,.064,.073],[2.711,.066,.047]])
+    rod('iron',0,y,0,r,h,.46,r,16)
+   ball('iron',0,2.806,0,.099,.156,.099,.41)
+   for(let j=0;j<12;j++)local(0,0,0,j*PI/6,()=>line('iron',v(0,.176,.098),v(0,.638,.082),.009,.61))
+   // The service notice has a raised rolled edge and two brass catches.
+   box('iron',0,1.419,.071,.357,.491,.086,.37)
+   box('ic_paper',0,1.419,.116,.318,.447,.009,1.33)
+   for(const [y,h,text] of [[1.576,.068,'MOTOR SERVICE'],[1.491,.052,'BLACKMERE'],[1.43,.042,'TO AND FROM'],[1.362,.052,'FELL BECK'],[1.274,.064,'18 MINUTES']])
+    sign(0,y,.123,.281,h,text,'#cabda2','#312b27')
+   for(const s of side){
+    box('brass',s*.167,1.419,.119,.019,.073,.016,.79)
+    box('iron',s*.557,2.329,0,.021,.733,.129,.46)
+    box('iron',0,2.329+s*.354,0,1.125,.023,.129,.48)
+   }
+   pane(0,1.419,.129,.313,.441)
    rod('iron',0,.35,0,.107,.727,.45,.078)
    for(let q of [0,PI])local(0,0,0,q,()=>{
     sign(0,2.48,.06,1.094,.376,'MOTOR BUS','#7c2822','#f4e3ba')
@@ -429,6 +480,9 @@ export function streets(k, area, api) {
   local(x,0,z,0,()=>{
    rod('iron',0,1.627,0,.079,3.282,.27,.043)
    for(let [y,r,h] of [[.313,.148,.667],[.681,.13,.109],[.805,.091,.231],[3.17,.102,.091],[3.263,.188,.051]])rod('iron',0,y,0,r,h,.38)
+   for(let i=0;i<10;i++)local(0,0,0,i*PI/5,()=>rod('iron',0,.345,.148,.012,.481,.42))
+   for(let [y,r,h,r2] of [[.035,.188,.071,.188],[.104,.174,.071,.145],[.617,.161,.041,.161],[.737,.124,.086,.091],[.937,.106,.039,.106],[3.063,.118,.165,.058],[3.217,.107,.079,.173],[3.779,.289,.033,.29]])
+    rod('iron',0,y,0,r,h,.381,r2,y>3.7?4:12)
    rod('glass',0,3.527,0,.186,.489,1,.261,4)
    for(let i=0;i<4;i++)local(0,0,0,turn*i,()=>line('iron',v(.182,3.27,0),v(.262,3.788,0),.018,.21))
    rod('iron',0,3.843,0,.347,.183,.36,.069,4)
@@ -481,6 +535,7 @@ export function streets(k, area, api) {
   bus(4,-13,'FELL BECK')
   bench(4.568,-15.025,-turn)
   for(let [x,z] of [[4.208,12.611],[-4.166,-3.488],[4.12,-8.925],[-4.265,-18.54],[1.792,21.341]])streetlamp(x,z)
+  paving()
   telegraph(-4.197,[20.282,4.195,-9.214,-21.197])
   wire(v(-5.52,5.146,4.1),v(5.592,5.703,-.928),.974)
   wire(v(-5.52,5.146,-9.215),v(5.592,6.217,-7.583),.664)
