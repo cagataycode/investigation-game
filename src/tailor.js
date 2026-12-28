@@ -198,7 +198,7 @@ export function dress({i,female,police,killer,seed,width,waist,hips,chest,sides,
    p.y+=fold*(.91*sin(a+.5*s)+.47*sin(2*a+.13*y))-cap*(slope+.21*(abs(p.x)-16))
    return y>130?[arm,chest,.8*cap]:[fore,arm,smooth(108,120,y)]
   })
-  loft(fore,cuff,[[88,3.62,3.73,0,x],[88.34,4.9,4.97,0,x],[88.84,4.78,4.81,0,x],[92,4.98,5,0,x],[92.4,4.77,4.8,0,x]],20)
+  loft(fore,cuff,[[88.75,.01,.01,0,x,.25],[88.64,3.5,3.6,0,x,.43],[88,3.62,3.73,0,x],[88.34,4.9,4.97,0,x],[88.84,4.78,4.81,0,x],[92,4.98,5,0,x],[92.4,4.77,4.8,0,x]],20)
   if(tie)loft(fore,ivory,[[86.75,4.16,4.33,0,x],[89,4.31,4.64,0,x]],18)
   for(let j=0;j<2;j++)ball(fore,peak?brass:button,x+s*4.86,89.41+j*1.52,0,.32,.5,.5)
   if(police){

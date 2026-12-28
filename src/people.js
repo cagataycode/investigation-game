@@ -132,6 +132,8 @@ export async function people(DATA){
     let w=normal[4*j+3]/127,blend=jaw,c=tint
     if(name==='hand'){
      normalV.x*=side
+     // Carry the cut end inside the sleeve even when the palms turn up.
+     blend=b.parent;w=smooth(-4.3,1.3,y)
      x=x*side+b.at.x;y+=b.at.y
      if(killer)c=C(0x453931)
     }else{
