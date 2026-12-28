@@ -1,3 +1,4 @@
+import {skyShader} from './sky.js'
 import * as T from 'three'
 const {min,max,sin}=Math
 const col=h=>new T.Color(h)
@@ -6,22 +7,6 @@ const noise=`
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}
 `
-const skyShader=`
-varying vec3 dir;
-uniform float time,night;
-${noise}
-void main(){
- vec3 d=normalize(dir);float h=max(0.,d.y);
- vec2 p=d.xz/(h+.18)*1.6+time*.009;
- float n=noise(p)*.49+noise(p*2.7)*.29+noise(p*5.4)*.14+noise(p*11.)*.06+noise(p*21.)*.02;
- vec3 cloud=mix(vec3(.23,.29,.35),vec3(.82,.77,.67),smoothstep(.2,.8,n));
- vec3 base=mix(vec3(.72,.76,.81),cloud,smoothstep(0.,.4,h));
- float sun=max(0.,dot(normalize(vec3(-.6,.33,-.77)),d));
- base+=vec3(.94,.48,.23)*pow(sun,9.)*smoothstep(.24,.63,n);
- vec3 dusk=vec3(.7,.235,.12)*pow(sun,4.)*max(0.,1.-h*2.)*4.*night*(1.-night);
- vec3 moonlight=mix(vec3(.013,.029,.056),vec3(.003,.007,.018),h)*(.52+.92*n);
- gl_FragColor=vec4(mix(base,moonlight,night)+dusk,1.);
-}`
 // Reconstruct camera-space positions to catch contact shadows at shoes,
 // joints, windows and kerbs, then grade the linear image in one pass.
 const finish=`
@@ -178,7 +163,7 @@ export async function renderKit(canvas,data){
  function scene(area){
   const group=new T.Scene(),station=area==='station'
   group.fog=new T.FogExp2(0x9ca5af,.03)
-  const sky=new T.Mesh(new T.SphereGeometry(95,32,18),new T.ShaderMaterial({side:T.BackSide,uniforms:uniform,depthWrite:false,vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyShader}))
+  const sky=new T.Mesh(new T.SphereGeometry(95,32,18),new T.ShaderMaterial({side:T.BackSide,uniforms:uniform,depthWrite:false,vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyShader(noise)}))
   sky.renderOrder=-10;group.add(sky)
   const sun=new T.DirectionalLight(0xffdbad,2.65),ambient=new T.HemisphereLight(0xc8dcfa,0xb5a094,1.4)
   sun.position.set(-20,17,-28);sun.castShadow=true
