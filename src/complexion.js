@@ -21,9 +21,20 @@ export async function complexion(DATA){
   ['skinDetail','dermis','rose','peach','amber','shaven','umber','weathered']
    .map(name=>loader.loadAsync(DATA[name+'.webp'])))
  for(const map of shades)map.colorSpace=T.SRGBColorSpace
- const hairMat=new T.MeshStandardMaterial({map:fibres(),roughness:.78,vertexColors:true,side:T.DoubleSide,alphaTest:.39})
+ const hairMat=new T.MeshStandardMaterial({map:fibres(),roughness:.64,vertexColors:true,side:T.DoubleSide,alphaTest:.39})
+ // Sky reflected from fine hair is most visible at grazing angles.
+ // Use the scene's indirect illumination so this also fades in darkness.
+ hairMat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float rim = 1.-abs(dot(normal,normalize(vViewPosition)));
+   float glint = pow(max(0.,dot(normal,normalize(vec3(-.2,.69,.74)))),8.);
+   vec3 sky = reflectedLight.indirectDiffuse / max(diffuseColor.rgb,vec3(.008));
+   outgoingLight += sky * (rim*rim*.028+glint*.021)*sampledDiffuseColor.r;
+   #include <opaque_fragment>`)
+ }
  function skinMat(i,female){
-  const age=ages[i]
+  const age=ages[i===23?21:i]
+  if(i===23)i=21
   const map=shades[female?(age>=53?2:[1,6,8,16].includes(i)?0:1):age>=51?5:[0,2,15,17,19].includes(i)?4:3]
   const scale=(female?.46:.57)+age*.004
   const color=new T.Color([0xfffaf5,0xffeee6,0xe9d5bd,0xf6eae9,0xf1dfd1,0xfff6ef][i%6])
@@ -66,11 +77,11 @@ function fibres(){
    ink(.81+rand()*1.95,tone)
   }
  }
- for(let k=0;k<540;k++){
+ for(let k=0;k<363;k++){
   const t=rand(),x=15+t*402,y=421+rand()*57+(rand()-.5)*36
   const dx=18+63*t+rand()*20,dy=-(y-434)*.8-26+42*t+17*rand()
   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+dx*.32,y+dy*.82,x+dx,y+dy)
-  ink(1.14+rand()*2.06,72+rand()*165)
+  ink(1.04+rand()*1.77,83+rand()*164)
  }
  const tex=new T.CanvasTexture(canvas)
  tex.wrapS=T.RepeatWrapping
@@ -79,8 +90,9 @@ function fibres(){
 }
 
 function groom({i,female,seed,head,jaw,eye,faceW,faceH,hair,brass,ball,cord,project,brows,locks}){
+ if(i===23){i=21;seed=i*73.42}
  const pale=[5,11,15,18,20].includes(i)
- const tint=new T.Color(hair).lerp(new T.Color(0xa19788),pale?.37:0)
+ const tint=new T.Color(hair).lerp(new T.Color(0xa19788),pale?.37:.041)
  const bun=female&&[1,8,14,18,20].includes(i)
  const bob=female&&!bun
  const covered=![0,1,4,10,16,18].includes(i)
@@ -152,13 +164,13 @@ function groom({i,female,seed,head,jaw,eye,faceW,faceH,hair,brass,ball,cord,proj
    ribbon(head,48,21,sweep)
    // Shorter, thinner strands break up the edge above each temple.
    for(let j=0;j<21;j++){
-    const phase=seed+7.82*j,depth=.03+.29*sin(phase)**2
+    const phase=seed+6.46*j+j*j*.27,depth=.03+.29*sin(phase)**2
     ribbon(head,1,16,(u,v)=>{
      const t=.016+.9*v,r=.14*(j/21)**3
      const [x,y,z]=sweep(r,t)
-     const stray=sin(v*PI)*(.34*sin(phase+v*5)-.14)
+     const stray=sin(v*PI)*(.19*sin(phase+v*5)-.042)
      return [x+s*depth*t,y+stray+(.024+.038*sin(phase)**2)*u*(1-v),z+depth*cos(t*PI*.58),
-      j*.084+.015*u,8+355*v,1.08+.68*cos(phase)]
+      j*.084+.015*u,8+355*v,1.83+.9*cos(phase)]
     })
    }
   }
@@ -184,11 +196,15 @@ function groom({i,female,seed,head,jaw,eye,faceW,faceH,hair,brass,ball,cord,proj
   const brow=brows[s<0?0:1]
   ribbon(brow,23,6,(t,v)=>{
    const x=s*(.88+4.98*t)*faceW
-   const arch=sin(PI*t*.94)*(female?.63:.45)+.105*cos(seed+s)*t
-   const thick=(female?1.06:1.31)+.16*sin(seed)
-   const y=yAt(1.26+(female?.23:0)+arch+(v-.5)*thick*(.51+.49*smooth(.0,.23,t)-.75*t**2))
+   const arch=sin(PI*t*(.93+.085*cos(seed)))*(female?.52:.36)+
+    (.18*sin(seed)+.09*cos(seed+s))*t+.068*sin(t*9+seed)
+   const thick=(female?.93:1.22)+.19*sin(seed)
+   const y=yAt(1.19+(female?.19:0)+arch+(v-.5)*thick*(.51+.49*smooth(.0,.23,t)-.75*t**2))
    const z=project(x,y)??10
-   return [x,y,z+.065+.07*sin(v*PI),t,505-v*113,(pale?.76:female?.99:1.47)*(1.37-.49*sin(t*PI))]
+   // Taper into the complexion along both edges and at the roots.
+   const fade=1-sin(v*PI)*smooth(0,.27,t)*(1-smooth(.62,1,t))
+   const shade=(pale?.66:female?1.21:1.13)*(1+fade*1.7)
+   return [x,y,z+.042+.039*sin(v*PI),t,505-v*113,shade]
   })
   if(i===1||i===20)ball(head,brass,s*7.04*faceW,yAt(-4.81),2.75,.39,.61,.41)
   if([0,5,7,9,13,15,19,22].includes(i)){
