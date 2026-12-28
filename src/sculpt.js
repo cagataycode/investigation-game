@@ -218,7 +218,7 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
      const rim=bell(h,.095),crease=bell(h-.46+.08*cos(seed),.113)
      const shell=gazeZ-3+1.4+.163-.72*dist*dist
      const lid=shell+.102*bell(h-.17,.17)-.041*rim-.122*crease
-     const fold=bell(h+.36,.26)*(.05+.065*age)-.044*bell(h+.62,.14)
+     const fold=bell(h+.36,.26)*(.035+.049*age)-.033*bell(h+.62,.14)
      const blend=smooth(.37,1.28,dist)
      const bulge=lid+max(0,z-lid)*blend
      z=mix(z,mix(bulge,z,smooth(.89,1.58,dist)),mask)
@@ -319,17 +319,23 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
  }
  const iris=C([0x674733,0x516953,0x40525d,0x715432,0x596d5c,0x514338,0x4a6066][(i===23?21:i)%7])
  for(const e of eyes){
-  const n=36,base=optics.count()
+  const n=56,base=optics.count()
   // Keep the limbus and pupil sharp even on a face seen at arm's length.
-  const rings=[0,.242,.26,.37,.53,.568,.613,.64,.78,.985,1.19,1.36,1.49,1.6,1.64]
+  const rings=[0,.215,.239,.31,.37,.5,.534,.571,.59,.63,.78,.985,1.19,1.36,1.49,1.6,1.64]
   for(let j=0;j<rings.length;j++){
    const r=rings[j]
    for(let k=0;k<n;k++){
     const a=TAU*k/n,x=r*cos(a),y=r*sin(a)*(1-.12*smooth(.63,1.6,r))
     const z=1.4*sqrt(max(0,1-(x/1.64)**2-(y/1.44)**2))
-    const c=r<.25?C(0x100c0b):r<.61?iris.clone().multiplyScalar(
-     (r>.54?.42:1)*(.87+.25*cos(k*8)+.16*sin(k*3))):r<.62?C(0x2d2926):C(0xb9aaa1).lerp(C(0xa0564b),.8*smooth(.88,1.47,abs(x)))
-    c.multiplyScalar((1-.67*smooth(.59,1.4,r))*(1-.66*smooth(.115,.58,y)))
+    // A soft limbal ring bounds the radial fibres. The sclera is
+    // warm at the corners, cool and shaded beneath the upper lid.
+    const fibre=.95+.26*cos(k*8+.4*r)+.21*sin(k*3+13*r)+.12*sin(19*k)
+    const c=r<.23?C(0x0d0d10):r<.59?iris.clone()
+     .lerp(C(0x987143),.31*bell(r-.31,.068))
+     .multiplyScalar(fibre*(1-.64*smooth(.5,.577,r))):
+     C(0xcfc7be).lerp(C(0xaa6456),.74*smooth(.8,1.42,abs(x)))
+    if(r===.59)c.multiplyScalar(.23)
+    c.multiplyScalar((1-.68*smooth(.63,1.47,r))*(1-.67*smooth(.07,.53,y)))
     optics.vertex(e,e.at.x+x,e.at.y+y,e.at.z+z,c,0,0)
     if(j){
      const l=base+j*n+k,q=base+j*n+(k+1)%n
@@ -337,12 +343,12 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
     }
    }
   }
-  for(const [x,y,r] of [[-.204,.121,.071],[.25,.018,.032]]){
+  for(const [x,y,r] of [[-.204,.128,.061],[.25,.018,.026]]){
    const f=optics.count()
    for(let j=0;j<7;j++){
     const X=x+r*cos(TAU*j/7),Y=y+r*sin(TAU*j/7)
     const z=1.4*sqrt(1-(X/1.64)**2-(Y/1.44)**2)+.012
-    optics.vertex(e,e.at.x+X,e.at.y+Y,e.at.z+z,C(0xfffdf4).multiplyScalar(2.4),0,0)
+    optics.vertex(e,e.at.x+X,e.at.y+Y,e.at.z+z,C(0xe3edff).multiplyScalar(1.74),0,0)
     if(j>=2)optics.tri.push(f,f+j-1,f+j)
    }
   }
