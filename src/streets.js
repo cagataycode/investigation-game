@@ -401,6 +401,20 @@ export function streets(k, area, api) {
     line('beam',v(j*(w/2-.109),2.191,.046),v(j*(w/2-.981),3.037,.046),.132,.88,1,true)
    }
    box('planks',0,.009,-d/2,w,.034,d,.85)
+   // Set the tool rack flush to the back wall, clear of the investigation area.
+   for(const j of side){
+    box('beam',j*w*.33,1.56,-d+.156,.124,3.126,.125,.84)
+    box('beam',j*w*.33,1.94,-d+.237,.131,.159,.193,.61)
+    line('beam',v(j*w*.33,1.523,-d+.221),v(j*w*.33,1.958,-d+.592),.077,.98,1,true)
+   }
+   box('planks',0,2.013,-d+.346,w-.523,.097,.526,1.21)
+   for(let j=-2;j<=2;j++){
+    const x=j*.914
+    if(loft&&j%2===0)sack(x,2.062,-d+.357)
+    else crate(x,2.062,-d+.359)
+   }
+   for(let i=0;i<5;i++)box('beam',0,2.997,-i*d/4,w,.117,.127,.91)
+   for(let j of side)for(let y of [.431,2.68])box('iron',j*(w/2-.109),y,.042,.237,.073,.267,.42)
    box('beam',0,h,-d/2,w+.18,.245,d+.25,.82)
    box('beam',0,h,.14,w+.34,.211,.152,1.083)
    box('beam',0,h-.06,.476,w+.9,.132,.128,.86)
