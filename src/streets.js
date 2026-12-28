@@ -1,0 +1,563 @@
+// The front of a building is at z=0. Its rooms extend in -Z.
+// All trim, signs and lights are placed in that same frame.
+export function streets(k, area, api) {
+ const {box,ball,line,wire,rod,v,rf,plane,local,world,block,dynamic}=k
+ const {PI,atan2,hypot,sin,cos}=Math
+ const side=[-1,1], turn=PI/2, anim=[]
+ const green=[.27,.91,.76], red=[1.32,.34,.25], ink=[.28,.39,.45], slate=[.138,.37,.79]
+ const front=(x,z,a,fn)=>local(x,0,z,a,fn)
+ function sign(x,y,z,w,h,label,bg='#192e29',fg='#e8cc92'){
+  const p=world(x,y,z),dir=world(0,0,1).sub(world(0,0,0))
+  api.sign(p.x,p.y,p.z,atan2(dir.x,dir.z),w,h,label,bg,fg)
+ }
+ function lamp(x,y,z,power=12){
+  const p=world(x,y,z)
+  api.lamp(p.x,p.y,p.z,power)
+ }
+ function shade(x,y,z,power){
+  local(x,y,z,0,()=>{
+   line('iron',v(0,.35,-.65),v(0,.35,0),.026,.4)
+   rod('iron',0,.21,0,.026,.29,.45)
+   rod('iron',0,.06,0,.238,.115,.45,.075,16)
+   rod('iron',0,0,0,.241,.021,.5,.241,16)
+   ball('bulb',0,-.055,0,.099,.149,.099)
+   lamp(0,-.13,0,power)
+  })
+ }
+ function sash(x,y,w,h,lit,trim=ink,shutters=false,shop=false){
+  local(x,y,0,0,()=>{
+   box('dark',0,0,.026,w+.24,h+.21,.06,.65)
+   box(lit?'glass':'plain',0,0,.065,w,h,.032,lit?rf(.58,1):[.027,.049,.062])
+   const nx=shop?Math.max(3,Math.round(w/.4)):3
+   for(let j=1;j<nx;j++)box('beam',w*(j/nx-.5),0,.105,j%3===0?.062:.026,h,.044,1.14)
+   for(let j of [-.25,.04,.32])box('beam',0,h*j,.11,w,j===.04?.065:.025,.055,1.09)
+   for(let s of side){
+    box('paint',s*(w+.09)/2,0,.11,.092,h+.2,.145,trim)
+    box('paint',0,s*(h+.092)/2,.121,w+.211,.087,.164,trim)
+    box('beam',s*(w-.021)/2,0,.131,.032,h,.034,1.37)
+    if(shutters)local(s*(w/2+.11),0,.125,-s*rf(.07,.38),()=>{
+     box('paint',s*w/4,0,0,w*.486,h+.06,.058,green)
+     for(let q of side)box('iron',s*w*.184,h*q*.324,.042,w*.37,.05,.028,.33)
+     for(let q=1;q<4;q++)box('beam',s*w*q/8,0,.032,.009,h,.01,.37)
+    })
+   }
+   box(shop?'paint':'masonry',0,-h/2-.133,.116,w+.33,.09,.326,shop?trim:.86)
+   box(shop?'paint':'rock',0,h/2+.133,.061,w+.31,.096,.212,shop?trim:1.28)
+  })
+ }
+ function door(x,trim,lit=false){
+  local(x,0,0,0,()=>{
+   box('dark',0,1.26,.051,1.46,2.52,.118)
+   box('paint',0,1.182,.13,1.12,2.19,.08,trim)
+   for(let s of side){
+    box('paint',s*.647,1.25,.184,.143,2.43,.335,trim)
+    for(let y of [.5,1.015]){
+     box('beam',s*.246,y,.179,.416,.429,.027,.75)
+     box('paint',s*.246,y,.196,.366,.377,.027,trim)
+    }
+   }
+   box(lit?'glass':'dark',0,1.73,.178,.887,.808,.04,.73)
+   for(let i of [-1,0,1])box('beam',i*.223,1.73,.215,.024,.816,.041,.88)
+   box('beam',0,1.85,.218,.9,.03,.044,.88)
+   box('paint',0,2.38,.184,1.55,.18,.38,trim)
+   box('brass',.474,1.07,.221,.08,.234,.029)
+   ball('brass',.474,1.087,.284,.088,.088,.095)
+   box('brass',0,.77,.219,.326,.081,.037)
+   box('dark',0,.776,.24,.286,.025,.014)
+   box('rock',0,.065,.322,1.505,.139,.611,1.5)
+  })
+ }
+ function roof(w,d,h,rise,material,tint,chimney=true){
+  const run=d/2+.355,angle=atan2(rise,run),len=hypot(rise,run)
+  local(0,h,-d/2,0,()=>{
+   for(let s of side){
+    local(0,rise/2,s*run/2,0,()=>{
+     box('beam',0,-.113,0,w+.36,.137,len,.66)
+     box('roof',0,-.004,0,w+.396,.116,len+.042,slate)
+     for(let q of side)box('beam',q*(w/2+.19),-.07,0,.081,.175,len+.05,.91)
+    },s*angle)
+    box('beam',0,-.112,s*run,w+.47,.19,.12,.74)
+    line('iron',v(-w/2-.189,-.028,s*(run+.074)),v(w/2+.189,-.028,s*(run+.074)),.071,.42)
+    local(s*w/2,0,0,s*turn,()=>{
+     plane(material,v(-d/2,-.028,0),v(d/2,-.028,0),v(.001,rise-.045,0),v(-.001,rise-.045,0),tint,[0,0,d/2.5,rise/2.5])
+    })
+   }
+   line('roof',v(-w/2-.203,rise,0),v(w/2+.203,rise,0),.114,slate)
+   if(chimney)local(rf()<.5?-w*.34:w*.34,rise,rf(-.54,.54),0,()=>{
+    box('rock',0,.06,0,.861,2.13,.642,1.33)
+    box('masonry',0,1.056,0,1.013,.16,.792,.9)
+    for(let q of side){
+     rod('masonry',q*.211,1.335,0,.152,.422,[.88,.5,.36],.122)
+     rod('masonry',q*.211,1.553,0,.155,.066,[.94,.56,.45])
+     rod('dark',q*.211,1.59,0,.117,.012)
+    }
+   })
+  })
+ }
+ function pipe(x,h){
+  rod('iron',x,h/2-.16,.18,.05,h-.235,.43)
+  for(let y=.4;y<h-.39;y+=1.79){
+   rod('iron',x,y,.18,.061,.084,.44)
+   box('iron',x,y,.082,.143,.05,.176,.45)
+  }
+  line('iron',v(x,h-.31,.18),v(x,h-.026,.45),.049,.43)
+  line('iron',v(x,.18,.18),v(x,.074,.32),.053,.42)
+ }
+ function crate(x,y,z,apples=false){
+  local(x,y,z,rf(-.128,.128),()=>{
+   box('gate',0,.029,0,.718,.058,.464)
+   for(let j of side){
+    for(let s of side)box('beam',j*.309,.21,s*.19,.053,.404,.051,1.3)
+    for(let i=0;i<3;i++){
+     box('beam',0,.092+.135*i,j*.23,.73,.11,.03,rf(.87,1.47))
+     box('beam',j*.35,.092+.135*i,0,.03,.11,.435,rf(.96,1.4))
+    }
+   }
+   if(apples){
+    box('gate',0,.227,0,.65,.234,.39,.55)
+    for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+     let a=.129*i+rf(-.017,.017),b=.126*j+rf(-.011,.011),h=rf(.39,.448)
+     ball('plain',a,h,b,.126,.118,.123,[rf(.23,.48),rf(.018,.056),.009])
+     rod('beam',a,h+.068,b,.006,.04,.7)
+    }
+   }
+  })
+ }
+ function sack(x,y,z){
+  local(x,y,z,rf(0,6),()=>{
+   ball('ic_cloth',0,.358,0,.548,.836,.48,[.71,.56,.34])
+   rod('ic_cloth',0,.764,0,.058,.156,[.65,.53,.39],.139)
+   rod('beam',0,.721,0,.098,.043,.86)
+  },0,rf(-.115,.115))
+ }
+ function barrel(x,z){
+  front(x,z,rf(0,6),()=>{
+   for(let s of side){
+    rod('gate',0,.461+s*.223,0,s>0?.358:.305,.45,1.19,s>0?.305:.358,16)
+    for(let y of [.22,.412])rod('iron',0,.46+s*y,0,.374-y*.119,.057,.52,.374-y*.119,16)
+   }
+   rod('planks',0,.919,0,.302,.027,1.19,.302,16)
+   block(0,0,.648,.648,.93)
+  })
+ }
+ function bench(x,z,yaw=0){
+  front(x,z,yaw,()=>{
+   for(let j of side){
+    for(let i of side)box('iron',j*.687,.223,i*.188,.063,.45,.065,.51)
+    box('iron',j*.687,.422,0,.068,.071,.552,.42)
+    line('iron',v(j*.687,.38,-.201),v(j*.687,1.012,-.302),.044,.44)
+   }
+   for(let i=-1;i<=1;i++){
+    box('beam',0,.474,i*.156,1.694,.053,.141,1.23)
+    box('beam',0,.804+i*.142,-.219-i*.021,1.694,.115,.052,1.31)
+   }
+   block(0,0,1.72,.52,1.02)
+  })
+ }
+ function hanging(x,label,bg){
+  local(x,0,.18,0,()=>{
+   box('iron',0,3.54,.064,.148,.92,.134,.38)
+   line('iron',v(0,3.74,0),v(0,3.74,1.59),.031,.38)
+   line('iron',v(0,3.19,0),v(0,3.74,.81),.027,.38)
+   ball('brass',0,3.74,1.604,.099,.099,.099)
+   for(let j of side){
+    rod('iron',0,3.57,.96+j*.384,.015,.352,.48)
+    local(j*.051,2.994,.96,j*turn,()=>sign(0,0,0,1.125,.759,label,bg))
+   }
+   box('paint',0,2.994,.96,.092,.818,1.18,.79)
+  })
+ }
+ function awning(w){
+  const n=Math.floor(w/.335),pitch=.378
+  local(0,2.643,1.057,0,()=>{
+   box('ic_cloth',0,0,0,w,.049,1.893,[.494,.069,.061],1.7)
+   for(let i=0;i<=n;i+=3)box('ic_cloth',(i/n-.5)*w,.022,0,.046,.017,1.9,[.75,.41,.259])
+  },pitch)
+  for(let i=0;i<n;i++){
+   const x=(i/n-.5)*w
+   for(let j=0;j<6;j++){
+    const a=PI*j/6,b=PI*(j+1)/6,u=x+w/n*j/6,t=x+w/n*(j+1)/6
+    plane('ic_cloth',v(u,2.193-.104*sin(a),1.94),v(t,2.193-.104*sin(b),1.94),v(t,2.32,1.94),v(u,2.32,1.94),[.434,.066,.059],[u,0,t,.17])
+   }
+  }
+  for(let i of side)line('iron',v(i*(w/2-.06),1.88,.18),v(i*(w/2-.06),2.29,1.923),.025,.42)
+  line('iron',v(-w/2,2.29,1.922),v(w/2,2.29,1.922),.027,.38)
+ }
+ function shop(w,label,tint,bg){
+  const pub=label==='GOLDEN HARE',fruit=label==='S. BELL & SON'
+  box('paint',0,1.6,.062,w,3.2,.133,tint)
+  local(0,0,.131,0,()=>{
+   door(0,tint,pub)
+   for(let i of side){
+    let cx=i*(w/4+.296),span=w/2-1.42
+    sash(cx,1.639,span,1.78,pub||fruit||rf()<.46,tint,false,true)
+    for(let j=0;j<4;j++){
+     let x=cx+span*(j/4-.375)
+     box('beam',x,.349,.041,span/4-.048,.426,.1,.7)
+     box('paint',x,.349,.082,span/4-.105,.367,.063,tint)
+    }
+    for(let p of [.818,w/2-.175]){
+     box('paint',i*p,1.407,.154,.211,2.814,.29,tint)
+     for(let [y,b,h] of [[.205,.287,.41],[.438,.34,.069],[2.603,.268,.107],[2.696,.322,.088]])
+      box('paint',i*p,y,.163,b,h,.358,tint)
+    }
+   }
+   box('paint',0,3.016,.138,w,.579,.275,tint)
+   for(let y of [2.774,3.284,3.362])box('paint',0,y,.251,w,.083,.301,tint)
+   box('iron',0,3.406,.24,w,.045,.505,.46)
+   sign(0,3.025,.288,w-.5,.407,label,bg)
+   if(pub){
+    hanging(-w/2+.24,'HARE',bg)
+    shade(0,2.605,.81,19)
+    bench(2.4,.777)
+    rod('iron',-2.37,.415,1.009,.063,.789,.39)
+    rod('beam',-2.37,.828,1.009,.432,.065,.98,.432,24)
+    for(let j=0;j<3;j++)local(-2.37,0,1.009,j*2*PI/3,()=>line('iron',v(0,.29,0),v(.305,.031,0),.026,.49))
+    block(-2.37,1.009,.78,.78,.87)
+    for(let x of [-2.4,2.4]){
+     lamp(x,1.718,.441,8)
+     for(let j=-4;j<=4;j++){
+      const xx=x+j*.29, h=rf(.132,.228)
+      rod('paint',xx,.773+h/2,.207,.047,h,green)
+      rod('paint',xx,.811+h,.207,.024,.094,green)
+     }
+    }
+   }
+   if(fruit){
+    awning(w-.41)
+    for(let j=0;j<3;j++){
+     const x=-2.7+j*.778
+     crate(x,0,1.132,j===2)
+     if(j!==2)crate(x,.421,1.132,true)
+    }
+    block(-1.92,1.13,2.34,.58,.87)
+    sack(-3.39,0,1.168)
+    block(-3.39,1.168,.54,.51,.85)
+    crate(2.5,0,.79,true)
+    block(2.5,.79,.74,.5,.5)
+    lamp(-2.23,1.73,.54,6)
+   }
+  })
+ }
+ function house(x,z,yaw,w,d,h,wall,tint,label,trim=green,bg='#1a332b'){
+  front(x,z,yaw,()=>{
+   const trading=!!label
+   box(wall,0,h/2-.14,-d/2,w,h+.28,d,tint,3.5)
+   block(0,-d/2+.139,w,d+.278)
+   box('rock',0,.186,-d/2,w+.067,.681,d+.062,1.21)
+   roof(w,d,h,Math.min(2.43,d*.343),wall,tint)
+   if(trading)shop(w,label,trim,bg)
+   else{
+    door(0,trim)
+    for(let j of side)sash(j*w*.283,1.616,1.013,1.141,rf()<.59,trim,w>7.1)
+    if(area==='village')shade(0,2.513,.637,7)
+   }
+   for(let s of side){
+    local(s*w/2,0,-d/2,s*turn,()=>{
+     sash(0,1.671,.814,1.098,false)
+     if(h>4.6)sash(0,4.575,.924,1.161,rf()<.18)
+    })
+   }
+   local(0,0,-d,PI,()=>{
+    door(0,ink)
+    for(let j of side)sash(j*w*.269,1.55,.893,1.01,false)
+    if(h>4.6)for(let j of [-1,0,1])sash(j*w*.315,4.597,.888,1.224,rf()<.19)
+   })
+   pipe(w/2-.17,h)
+   const n=w>=9?4:w>=6.5?3:2
+   for(let level=0;level<(h>7.8?2:h>4.61?1:0);level++){
+    const y=h-1.36-level*2.52
+    for(let j=0;j<n;j++)sash((j/n+.5/n-.5)*w,y,1.074,1.50,rf()<.38,trim)
+    box('masonry',0,y-1.047,.063,w,.084,.162,.91)
+   }
+   box('beam',0,h-.191,.09,w,.173,.235,.81)
+   for(let j=-w/2+.25;j<w/2;j+=.53)box('beam',j,h-.164,.223,.09,.148,.387,.96)
+  })
+ }
+ // A covered work space with clear sight lines from the lane.
+ function shed(x,z,yaw,w,d,loft=false){
+  front(x,z,yaw,()=>{
+   const h=3.176
+   box('gate',0,h/2,-d,w,h,.2,.79)
+   block(0,-d,w,.2)
+   for(let j of side){
+    box('gate',j*w/2,h/2,-d/2,.18,h,d,.85)
+    block(j*w/2,-d/2,.192,d)
+    for(let zz=0;zz>=-d;zz-=d/2)box('beam',j*(w/2-.109),h/2,zz,.221,h,.252,1.19)
+    for(let y of [.177,2.856])box('beam',j*(w/2-.087),y,-d/2,.228,.201,d,1.15)
+    line('beam',v(j*(w/2-.109),2.191,.046),v(j*(w/2-.981),3.037,.046),.132,.88,1,true)
+   }
+   box('planks',0,.009,-d/2,w,.034,d,.85)
+   box('beam',0,h,-d/2,w+.18,.245,d+.25,.82)
+   box('beam',0,h,.14,w+.34,.211,.152,1.083)
+   box('beam',0,h-.06,.476,w+.9,.132,.128,.86)
+   if(!loft)roof(w+.45,d,h+.26,1.29,'planks',.84,false)
+   shade(0,2.721,.57,15)
+   lamp(.64,2.346,-d*.569,5)
+  })
+ }
+ function bus(x,z,name){
+  front(x,z,-turn+.44,()=>{
+   rod('iron',0,1.3,0,.045,2.61,.46)
+   rod('iron',0,.35,0,.107,.727,.45,.078)
+   for(let q of [0,PI])local(0,0,0,q,()=>{
+    sign(0,2.48,.06,1.094,.376,'MOTOR BUS','#7c2822','#f4e3ba')
+    sign(0,2.142,.06,1.094,.304,name,'#dacfac','#30271e')
+   })
+   box('paint',0,2.329,0,1.111,.697,.103,.58)
+   block(0,0,.2,.2)
+  })
+ }
+ function wall(x,z,yaw,w,h){
+  front(x,z,yaw,()=>{
+   box('rock',0,h/2-.078,0,w,h+.158,.464,1.31)
+   block(0,0,w,.504,h+.143)
+   const n=Math.ceil(w/.397)
+   for(let j=0;j<n;j++)
+    local(w*((j+.5)/n-.5),h,rf(-.031,.031),rf(-.09,.09),()=>{
+     box(rf()<.64?'moss':'rock',0,0,0,w/n-.01,rf(.15,.256),.537,rf(.79,1.53))
+    },rf(-.07,.07),rf(-.11,.11))
+  })
+ }
+ function spire(x,y,z,w,h){
+  const apex=v(0,h,0)
+  local(x,y,z,0,()=>{
+   for(let j=0;j<4;j++)local(0,0,0,j*turn,()=>{
+    plane('roof',v(-w,0,w),v(w,0,w),apex,apex,slate,[0,0,1.5,h/2.5])
+    line('iron',v(-w,0,w),apex,.042,.56)
+   })
+   box('beam',0,-.085,0,w*2,.193,w*2,.77)
+   rod('iron',0,h+.297,0,.052,.794,.58)
+   ball('brass',0,h+.37,0,.252,.252,.252)
+  })
+ }
+ function tower(){
+  front(1.69,-26.45,0,()=>{
+   box('rock',0,5.8,-2.116,4.228,11.86,4.232,1.43)
+   block(0,-2.116,4.261,4.32)
+   for(let y of [.42,3.8,8.35,11.637])box('masonry',0,y,-2.114,4.574,.261,4.546,1.11)
+   door(0,ink)
+   sign(0,3.146,.091,3.85,.576,'BLACKMERE','#243438')
+   for(let j of side)sash(j*.728,6.014,.626,1.818,false)
+   local(0,10.05,.097,0,()=>{
+    local(0,0,0,0,()=>{
+     rod('iron',0,0,0,1.206,.148,.49,1.206,32)
+     rod('glass',0,.087,0,1.078,.054,.83,1.078,32)
+    },turn)
+    for(let j=0;j<12;j++)local(0,0,.135,0,()=>box('dark',0,.888,0,.048,.215,.03),0,j*PI/6)
+    for(let [length,a] of [[.754,1.35],[.491,-.88]])local(0,0,.174,0,()=>box('dark',0,length/2,0,.068,length,.046),0,a)
+    ball('iron',0,0,.213,.148,.148,.087,.38)
+   })
+   spire(0,11.846,-2.115,2.38,3.37)
+  })
+ }
+ function telegraph(x,points){
+  let last
+  for(let z of points){
+   const h=rf(5.35,6.32)
+   rod('bark',x,h/2,z,.135,h+.53,.77,.081)
+   block(x,z,.238,.238)
+   box('beam',x,h-.18,z,1.236,.079,.119,1.23)
+   for(let i of [-.526,-.264,.264,.526]){
+    rod('iron',x+i,h-.113,z,.021,.232,.54)
+    rod('ic_enamel',x+i,h,z,.049,.097,1.27)
+    if(last)wire(v(x+i,last.h,last.z),v(x+i,h,z),.58+i*.179,.012,'iron',.31)
+   }
+   last={h,z}
+  }
+ }
+ function streetlamp(x,z){
+  local(x,0,z,0,()=>{
+   rod('iron',0,1.627,0,.079,3.282,.27,.043)
+   for(let [y,r,h] of [[.313,.148,.667],[.681,.13,.109],[.805,.091,.231],[3.17,.102,.091],[3.263,.188,.051]])rod('iron',0,y,0,r,h,.38)
+   rod('glass',0,3.527,0,.186,.489,1,.261,4)
+   for(let i=0;i<4;i++)local(0,0,0,turn*i,()=>line('iron',v(.182,3.27,0),v(.262,3.788,0),.018,.21))
+   rod('iron',0,3.843,0,.347,.183,.36,.069,4)
+   ball('iron',0,4.003,0,.13,.149,.13,.38)
+   lamp(0,3.163,0,19)
+   block(0,0,.281,.281)
+  })
+ }
+ function town(){
+  const cream=[1.06,1.01,.908],rust='#672f27',navy='#1b2d3d'
+  house(-5.5,17.813,turn,8.626,6.26,8.821,'masonry',1.23,'BOOKS  &  STATIONERY',ink,navy)
+  house(-5.5,8,turn,11,3.5,6.428,'ic_plaster',cream,'S. BELL & SON',red,rust)
+  house(-5.5,-6.25,turn,7.50,3.5,6.078,'lime',1.19,'BAKERY',ink,'#44392c')
+  house(-5.5,-13.75,turn,7.5,6,8.91,'masonry',1.2,'DRAPERS',red,rust)
+  house(-5.5,-20.56,turn,6.12,6,5.94,'ic_plaster',cream)
+  house(5.5,16.016,-turn,12.096,6.32,8.694,'rock',1.63,'BLACKMERE   •   POLICE',ink,navy)
+  house(5.5,3,-turn,10,6.75,6.527,'ic_plaster',cream,'GOLDEN HARE')
+  house(5.5,-5.75,-turn,7.5,6.25,8.687,'masonry',1.21,'CHEMIST')
+  house(5.5,-13.29,-turn,7.58,5.5,6.129,'lime',1.16,'POST  OFFICE',red,rust)
+  house(5.5,-20.368,-turn,6.576,6.73,6.673,'rock',1.52,'BOOTMAKER',ink,navy)
+  wall(6.831,8.978,turn,2.14,2.25)
+  house(-4.18,-26.08,0,7.52,6,6.09,'lime',1.313)
+  house(7.5,-27.32,-.019,7.3,6,7.21,'masonry',1.12)
+  house(-4.19,24.76,PI,8.4,6,6.47,'rock',1.47)
+  house(4.075,24.76,PI,8.13,6,8.75,'lime',1.18)
+  tower()
+  shed(-15,0,turn,6,4)
+  house(-13.93,-6.37,0,9.89,3.594,5.53,'masonry',.88)
+  house(-14.18,6.43,PI,10.32,6.04,4.128,'siding',1.08)
+  for(let j of side)wall(-19,j*4.68,turn,3.5,2.573)
+  front(-5.5,0,turn,()=>{
+   box('beam',0,3.719,-.193,5.386,.267,.324,.9)
+   for(let j of side){
+    box('beam',j*2.39,1.842,-.193,.207,3.72,.249,.76)
+    line('beam',v(j*2.39,2.653,-.193),v(j*1.35,3.678,-.193),.149,.82,1,true)
+   }
+   sign(0,3.619,.012,3.376,.421,'TRADESMEN’S  YARD','#40382c')
+   shade(0,3.164,.387,9)
+   wire(v(-2.542,4.9,-1.69),v(2.542,5.12,-2.073),.893)
+  })
+  barrel(-10.22,-4.78)
+  barrel(-11.09,-5.174)
+  barrel(-14.258,4.797)
+  crate(-13.33,0,4.886)
+  crate(-13.33,.422,4.886)
+  block(-13.33,4.886,.8,.54,.87)
+  barrel(-4.694,14.921)
+  barrel(-4.529,15.77)
+  barrel(4.69,-1.098)
+  bus(4,-13,'FELL BECK')
+  bench(4.568,-15.025,-turn)
+  for(let [x,z] of [[4.208,12.611],[-4.166,-3.488],[4.12,-8.925],[-4.265,-18.54],[1.792,21.341]])streetlamp(x,z)
+  telegraph(-4.197,[20.282,4.195,-9.214,-21.197])
+  wire(v(-5.52,5.146,4.1),v(5.592,5.703,-.928),.974)
+  wire(v(-5.52,5.146,-9.215),v(5.592,6.217,-7.583),.664)
+ }
+ function wheel(){
+  front(-5,-2.6,turn,()=>{
+   const r=2.131
+   const wheel=dynamic(0,2.104,0,()=>{
+    local(0,0,0,0,()=>{
+     rod('beam',0,-.183,0,.225,1.93,.84,.225,14)
+     rod('iron',0,.803,0,.161,.152,.53,.161,16)
+    },turn)
+    for(let i=0;i<32;i++)local(0,0,0,0,()=>{
+     box('planks',0,r-.169,0,.103,.371,1.135,rf(.8,1.22))
+     for(let j of side){
+      box('beam',0,r-.142,j*.579,.414,.247,.131,rf(.83,1.31))
+      box('iron',0,r-.008,j*.581,.423,.031,.153,.59)
+      if(i%4===0){
+       box('beam',0,.987,j*.518,.146,1.993,.172,1.275)
+       box('iron',0,.33,j*.643,.177,.295,.084,.54)
+      }
+     }
+     ball('iron',0,r-.128,.644,.058,.058,.051,.451)
+    },0,i*PI/16)
+   })
+   anim.push(t=>wheel.rotation.z=-t*.234)
+  })
+  wall(-3.825,-3,turn,6.189,.421)
+  wall(-4.883,-6.023,0,2.127,.52)
+  wall(-4.883,.021,0,2.127,.472)
+  block(-5,-3,2.28,6)
+ }
+ function mill(){
+  shed(-6,4,turn,6,5,true)
+  front(-6,1,turn,()=>{
+   box('rock',3,1.524,-2.502,6,3.376,5,1.42)
+   block(3,-2.5,6,5)
+   box('gate',0,4.737,-2.5,12,3.147,5,1.13)
+   box('beam',0,3.291,0,12.25,.236,.258,1.09)
+   box('beam',0,6.191,0,12.28,.222,.266,1.04)
+   roof(12,5,6.321,2.238,'gate',1.14)
+   for(let j=-6;j<=6;j+=3)box('beam',j,4.733,.065,.185,3.041,.19,.835)
+   for(let x of [-4.5,-1.5,1.5,4.5])sash(x,4.723,1.724,1.232,false,red)
+   for(let x of [-5.62,-.427]){
+    box('gate',x,1.445,.164,.767,2.83,.123,.926)
+    for(let y of [.372,2.429])box('beam',x,y,.246,.798,.139,.083,1.215)
+    line('beam',v(x-.318,.458,.256),v(x+.318,2.395,.256),.11,1.117,1,true)
+    block(x,.172,.781,.254)
+   }
+   sign(-3,3.359,.167,4.611,.496,'FELL  BECK   •   MILL','#41362b')
+   local(-3,3.761,.649,0,()=>box('roof',0,0,0,6.626,.13,1.874,slate),.302)
+   for(let j of [-5.834,-.161])line('beam',v(j,2.52,0),v(j,3.439,1.348),.115,.94,1,true)
+  })
+  wheel()
+  for(let [x,z] of [[-5.217,6.421],[-4.718,6.219],[-5.465,5.938],[-5.277,5.475],[-6.467,6.341]])sack(x,0,z)
+  block(-5.09,6.031,1.291,1.429,.884)
+  barrel(-6.623,1.737)
+ }
+ function chapel(){
+  front(0,-17,0,()=>{
+   box('rock',0,2.786,-5,8,5.843,10,1.49)
+   block(0,-5,8.261,10.22)
+   local(0,0,-5,turn,()=>local(0,0,4,0,()=>roof(10,8,5.663,3.36,'rock',1.49,false)))
+   for(let j of side){
+    box('masonry',j*3.764,2.539,.21,.558,5.167,.68,1.04)
+    box('masonry',j*3.764,5.157,.21,.718,.196,.823,1.21)
+    sash(j*2.519,3.271,.848,3.073,true)
+    for(let z of [-2.121,-5,-7.877])local(j*4,0,z,j*turn,()=>sash(0,3.067,1.416,3.18,rf()<.368))
+    for(let y=.203;y<2.466;y+=.431)box('masonry',j*1.272,y,.165,.378,.42,.421,rf(.92,1.4))
+    shade(j*1.712,2.123,.677,8)
+   }
+   box('gate',0,1.27,.086,2.171,2.599,.144,.737)
+   for(let j=0;j<18;j++)local(0,2.514,.081,0,()=>{
+    box('masonry',0,1.263,.113,.216,.38,.431,rf(.946,1.292))
+    box('gate',0,.542,0,.2,1.093,.138,.72)
+   },0,(j-8.5)*PI/18)
+   for(let j of side){
+    for(let y of [.481,2.224])box('iron',j*.651,y,.198,1.008,.101,.092,.331)
+    ball('brass',j*.174,1.219,.241,.124,.124,.09)
+   }
+   box('iron',0,1.789,.187,.041,3.547,.062,.28)
+   box('rock',0,7.043,-1.481,2.884,5.961,3.196,1.48)
+   box('masonry',0,9.986,-1.481,3.246,.331,3.517,1.14)
+   sash(0,8.721,.746,1.623,false)
+   box('masonry',0,5.89,.346,.237,2.432,.328,1.94)
+   box('masonry',0,6.335,.349,1.323,.228,.329,1.94)
+   spire(0,10.248,-1.48,1.811,4.173)
+  })
+ }
+ function village(){
+  mill()
+  chapel()
+  shed(12,-3,-turn,6,5)
+  for(let j of side){
+   for(let i=0;i<2;i++)crate(11.286,i*.417,-3+j*2.689,i===1)
+   block(11.286,-3+j*2.689,.823,.511,.857)
+   wall(10.576,-3+j*2.851,0,2.85,.742)
+  }
+  barrel(16.186,-1.074)
+  barrel(16.119,-5.24)
+  house(6.519,4.165,-turn-.085,7.969,5.582,3.526,'ic_plaster',1.06)
+  house(6.13,13.294,-turn+.065,6.884,5.311,5.863,'masonry',1.18)
+  house(-7.279,13.931,turn+.113,7.914,5.138,3.332,'lime',1.202)
+  house(-6.947,-10.397,turn-.14,7.312,5.783,5.731,'masonry',.947)
+  house(6.863,-10.735,-turn+.172,7.759,5.781,3.672,'lime',1.071)
+  house(-9.037,-18.284,.132,7.91,5,4.39,'siding',1.116)
+  house(9.793,-18.58,-.157,7.331,5.732,5.68,'rock',1.34)
+  house(-4.91,22.654,PI+.158,8.912,5.472,4.061,'masonry',1.21)
+  house(5.082,23.238,PI-.18,7.378,5.413,3.617,'lime',1.25)
+  wall(4.275,1.518,turn,3.687,.714)
+  wall(4.275,7.349,turn,4.064,.82)
+  wall(4.175,-9.434,turn,5.036,.685)
+  wall(-4.78,11.31,turn,5.089,.682)
+  wall(-5.279,-11.437,turn,3.772,.61)
+  bench(4.978,11.88,-turn)
+  bus(4,14,'BLACKMERE')
+  telegraph(-4.172,[17.427,8.073])
+  streetlamp(4.814,-.536)
+  // Laundry across the orchard gate.
+  for(let j of [6.45,10.642]){
+   rod('beam',j,1.429,.367,.061,2.964,.79)
+   block(j,.367,.14,.14)
+  }
+  wire(v(6.45,2.734,.367),v(10.642,2.734,.367),.258,.009,'beam',1.31)
+  for(let j=0;j<4;j++){
+   const f=.153+j*.229,y=2.734-4*f*(1-f)*.258
+   local(6.45+f*4.192,y,.367,0,()=>{
+    const sheet=dynamic(0,0,0,()=>{
+     const size=rf(.712,1.177)
+     box('ic_cloth',0,-size/2,0,.784,size,.025,j===2?[.582,.391,.341]:1.21)
+    })
+    anim.push((t,night)=>{sheet.rotation.x=.137*sin(t*1.84+j*.52);sheet.visible=night<.68})
+   },0,(2*f-1)*.243)
+  }
+ }
+ if(area==='town')town()
+ else village()
+ return (t,night)=>anim.forEach(update=>update(t,night))
+}
