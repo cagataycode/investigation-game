@@ -96,6 +96,27 @@ export async function renderKit(canvas,data){
  const uniform={night:u(0),time:u(0),danger:u(0),exposure:u(1)}
  function material(k){
    if(materials[k])return materials[k]
+   if(k==='pane')return materials[k]=new T.ShaderMaterial({
+     uniforms:uniform,transparent:true,depthWrite:false,
+     vertexShader:`
+       varying vec3 eye,N;
+       void main(){
+         vec4 p=modelViewMatrix*vec4(position,1.);
+         eye=-p.xyz;N=normalMatrix*normal;
+         gl_Position=projectionMatrix*p;
+       }`,
+     fragmentShader:`
+       varying vec3 eye,N;
+       uniform float night;
+       void main(){
+         vec3 V=normalize(eye),n=normalize(N);
+         vec3 R=reflect(-V,n)*mat3(viewMatrix);
+         float fresnel=pow(1.-clamp(dot(n,V),0.,1.),5.);
+         float sky=smoothstep(.04,.44,R.y+.035*sin(13.*R.x));
+         vec3 reflected=mix(vec3(.021,.036,.048),vec3(.39,.5,.61),sky);
+         gl_FragColor=vec4(reflected*mix(1.,.092,night),.105+.14*sky+.57*fresnel);
+       }`
+   })
    const n={cloth:'ic_cloth',brass:'ic_copper',glass:'ic_ticking',beck:'dirt'}[k]||k
    const road=k==='road'||k==='dirt',leaf=k==='flora'
    const opt={name:k,vertexColors:true,side:T.DoubleSide,roughness:.82}
