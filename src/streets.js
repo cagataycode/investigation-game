@@ -95,22 +95,45 @@ export function streets(k, area, api) {
  }
  function roof(w,d,h,rise,material,tint,chimney=true){
   const run=d/2+.355,angle=atan2(rise,run),len=hypot(rise,run)
+  const tiles=rf()<.21?[.396,.413,.59]:slate
   local(0,h,-d/2,0,()=>{
    for(let s of side){
     local(0,rise/2,s*run/2,0,()=>{
      box('beam',0,-.113,0,w+.36,.137,len,.66)
-     box('roof',0,-.004,0,w+.396,.116,len+.042,slate)
+     box('roof',0,-.004,0,w+.396,.116,len+.042,tiles)
      for(let q of side)box('beam',q*(w/2+.19),-.07,0,.081,.175,len+.05,.91)
     },s*angle)
     box('beam',0,-.112,s*run,w+.47,.19,.12,.74)
-    line('iron',v(-w/2-.189,-.028,s*(run+.074)),v(w/2+.189,-.028,s*(run+.074)),.071,.42)
+    if(s===1){
+     // Open half-round cast gutter with an iron lip and saddle straps.
+     const edge=(x,i)=>v(x,.016-.088*sin(i*PI/6),run+.074-.088*cos(i*PI/6))
+     const e=w/2+.189
+     for(let i=0;i<6;i++)plane('iron',edge(-e,i),edge(e,i),edge(e,i+1),edge(-e,i+1),.29,[0,0,w,.06])
+     line('iron',edge(-e,6),edge(e,6),.013,.48)
+     for(let x=-w/2+.195;x<w/2;x+=1.04){
+      box('iron',x,-.084,run+.063,.036,.028,.206,.39)
+      box('iron',x,-.031,run+.166,.036,.118,.023,.47)
+     }
+    }else line('iron',v(-w/2-.189,-.028,-run-.074),v(w/2+.189,-.028,-run-.074),.071,.42)
     local(s*w/2,0,0,s*turn,()=>{
      plane(material,v(-d/2,-.028,0),v(d/2,-.028,0),v(.001,rise-.045,0),v(-.001,rise-.045,0),tint,[0,0,d/2.5,rise/2.5])
     })
    }
-   line('roof',v(-w/2-.203,rise,0),v(w/2+.203,rise,0),.114,slate)
+   line('roof',v(-w/2-.203,rise,0),v(w/2+.203,rise,0),.114,tiles)
    if(chimney)local(rf()<.5?-w*.34:w*.34,rise,rf(-.54,.54),0,()=>{
-    box('rock',0,.06,0,.861,2.13,.642,1.33)
+    box('base',0,.06,0,.861,2.13,.642,1.68,1.387)
+    // Each stretcher has a separate UV patch. Half bricks meet the returns.
+    for(let j=0;j<14;j++){
+     const y=.879-j*.092
+     for(let i=0;i<4+j%2;i++){
+      const left=Math.max(-.43,-.43+(i-j%2*.5)*.215)+.005
+      const right=Math.min(.43,left+((j%2&&i===0)?.098:.205))
+      const z=rf(.323,.329),u=rf(),t=rf(),c=rf(.69,1.28)
+      plane('masonry',v(left,y,z),v(right,y,z),v(right,y+.082,z),v(left,y+.082,z),[c,.525*c,.362*c],[u,t,u+.19,t+.08])
+     }
+    }
+    box('base',0,.918,0,.933,.099,.718,1.27)
+    box('iron',0,-.213,0,.902,.131,.721,.43)
     box('masonry',0,1.056,0,1.013,.16,.792,.9)
     for(let q of side){
      rod('masonry',q*.211,1.335,0,.152,.422,[.88,.5,.36],.122)
@@ -121,7 +144,9 @@ export function streets(k, area, api) {
   })
  }
  function pipe(x,h){
-  rod('iron',x,h/2-.16,.18,.05,h-.235,.43)
+  rod('iron',x,h/2-.09,.18,.05,h-.235,.43)
+  rod('iron',x,h-.306,.18,.069,.086,.51,.084)
+  rod('iron',x,h-.106,.43,.056,.149,.46,.106)
   for(let y=.4;y<h-.39;y+=1.79){
    rod('iron',x,y,.18,.061,.084,.44)
    box('iron',x,y,.082,.143,.05,.176,.45)
