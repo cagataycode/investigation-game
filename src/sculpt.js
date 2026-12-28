@@ -249,23 +249,21 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
  }
  const project=projection(points,indices)
  for(const strip of edges){
-  const {lip,list}=strip
+  const {lip,list}=strip,throat=lip&&strip.row===rows.indexOf(-6.8)
+  const stride=throat?4:2
   for(let j=0;j<list.length;j++){
    const {at:p,b,w,u}=list[j],f=optics.count()
    const c=lip?0x371714:u<2.22?0xb57063:0x9c5e51
    const depth=lip?2.45:.73
    optics.vertex(head,p.x,p.y,p.z,C(c),0,0,b,w)
    optics.vertex(head,p.x,p.y,p.z-depth,C(lip?0x210c0d:0x642e2d),0,0,b,w)
-   if(j)optics.tri.push(f-2,f,f+1,f-2,f+1,f-1)
+   if(j)optics.tri.push(f-stride,f,f+1,f-stride,f+1,f-stride+1)
    // Close the throat behind the teeth.
-   if(lip&&strip.row===rows.indexOf(-6.8)){
+   if(throat){
     const g=optics.count()
     optics.vertex(head,p.x,p.y-2,p.z-depth,C(0x250e0c),0,0)
     optics.vertex(head,p.x,p.y+1,p.z-depth,C(0x250e0c),0,0)
-    if(j){
-     optics.tri.splice(-6,6,f-4,f,f+1,f-4,f+1,f-3)
-     optics.tri.push(g-4,g,g+1,g-4,g+1,g-3)
-    }
+    if(j)optics.tri.push(g-4,g,g+1,g-4,g+1,g-3)
    }
   }
  }
@@ -339,12 +337,12 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
     }
    }
   }
-  for(const [x,y,r] of [[-.204,.127,.067],[.25,.063,.029]]){
+  for(const [x,y,r] of [[-.204,.121,.071],[.25,.018,.032]]){
    const f=optics.count()
    for(let j=0;j<7;j++){
     const X=x+r*cos(TAU*j/7),Y=y+r*sin(TAU*j/7)
     const z=1.4*sqrt(1-(X/1.64)**2-(Y/1.44)**2)+.012
-    optics.vertex(e,e.at.x+X,e.at.y+Y,e.at.z+z,C(0xfffdf4).multiplyScalar(1.7),0,0)
+    optics.vertex(e,e.at.x+X,e.at.y+Y,e.at.z+z,C(0xfffdf4).multiplyScalar(2.4),0,0)
     if(j>=2)optics.tri.push(f,f+j-1,f+j)
    }
   }

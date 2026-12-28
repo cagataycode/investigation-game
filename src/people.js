@@ -171,7 +171,7 @@ export async function people(DATA){
   const clasp=[1,4,8,11,14,16,18,21].includes(i)
   const leading=cos(seed+1)>.05?1:-1
   const restBend=.27+.38*(.5+.5*cos(seed*1.6))
-  let walk=0,speech=0,prayer=0,last
+  let walk=0,speech=0,prayer=0,attention=0,last
   const down=V(0,-1,0),aim=V(),turn=new T.Quaternion(),offset=new T.Quaternion()
   function update(t,moving=false,talking=false,ritual=false,listener=null){
    const dt=last===undefined||t<last?1:t-last
@@ -193,6 +193,15 @@ export async function people(DATA){
    head.rotation.set((police?.169:0)+loose*(.051+.108*sin(seed+1))+.023*sin(t*1.7+seed)+.056*speech*accent+.36*prayer-.051*walk,
     .101*loose*cos(seed)+.171*sin(.84*t+seed)*(1-.84*speech)*(1-prayer)+.034*sin(t*2.73),
     idle*(.092*cos(seed*1.73)-.046*leading)+.039*sin(t*1.26+seed)+.031*speech*accent)
+   // Raise or lower the head toward an approaching speaker. The remaining
+   // angle is small enough for the pupils to stay clear of the lids.
+   let pitch=0
+   if(listener){
+    head.worldToLocal(aim.copy(listener))
+    pitch=.32*Math.tanh((eye-head.at.y-aim.y)/(.42*max(30,aim.z)))
+   }
+   attention=mix(attention,pitch,1-exp(-8*dt))
+   head.rotation.x+=attention
    animate(t,speech,opening,prayer,loose,blink,accent,listener)
    for(const {s,arm,fore,hand,thigh,shin,foot} of sides){
     // Solve the hip and knee against an ankle target. The returning foot clears the ground.
