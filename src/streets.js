@@ -135,7 +135,9 @@ export function streets(k, area, api) {
    for(let j of side){
     for(let s of side)box('beam',j*.309,.21,s*.19,.053,.404,.051,1.3)
     for(let i=0;i<3;i++){
-     box('beam',0,.092+.135*i,j*.23,.73,.11,.03,rf(.87,1.47))
+     const y=.092+.135*i
+     box('beam',0,y,j*.23,.73,.11,.03,rf(.87,1.47))
+     for(const q of side)box('iron',q*.309,y,j*.246,.015,.015,.004,.58)
      box('beam',j*.35,.092+.135*i,0,.03,.11,.435,rf(.96,1.4))
     }
    }
@@ -143,17 +145,31 @@ export function streets(k, area, api) {
     box('gate',0,.227,0,.65,.234,.39,.55)
     for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
      let a=.129*i+rf(-.017,.017),b=.126*j+rf(-.011,.011),h=rf(.39,.448)
-     ball('plain',a,h,b,.126,.118,.123,[rf(.23,.48),rf(.018,.056),.009])
-     rod('beam',a,h+.068,b,.006,.04,.7)
+     const r=rf(.089,.12),gold=rf()<.14
+     local(a,h,b,rf(0,6),()=>{
+      ball('ic_paper',0,0,0,r,r*.936,r,gold?[1.35,.65,.056]:[rf(.68,1.35),rf(.043,.167),.018])
+      line('beam',v(0,r*.376,0),v(.008,r*.582,0),.003,.7)
+      if(rf()<.19)k.card(8,.022,r*.471,0,.7,.038,.024,.98,.014)
+     },rf(-.54,.54),rf(-.81,.81))
     }
    }
   })
  }
  function sack(x,y,z){
   local(x,y,z,rf(0,6),()=>{
-   ball('ic_cloth',0,.358,0,.548,.836,.48,[.71,.56,.34])
-   rod('ic_cloth',0,.764,0,.058,.156,[.65,.53,.39],.139)
-   rod('beam',0,.721,0,.098,.043,.86)
+   // Turn the canvas in towards the tie, puckering the mouth.
+   const rows=[[0,.178],[.043,.238],[.167,.279],[.407,.256],[.577,.202],[.694,.069],[.726,.066],[.819,.135],[.799,.11],[.74,.043]]
+   const point=(i,j)=>{
+    const a=PI*i/9,[y,r]=rows[j],tuck=.017*cos(7*a+j*.281)+.009*sin(a*3)
+    const radius=r+tuck*(j>=4?1:.4)
+    return v(radius*sin(a)+.045*y*y,y+(j>=7?.026*sin(4*a):0),radius*cos(a)*.874)
+   }
+   for(let j=0;j<rows.length-1;j++)for(let i=0;i<18;i++){
+    const c=j<7?rf(.89,1.12):.39
+    plane('ic_cloth',point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),[.71*c,.56*c,.34*c],[i/24,rows[j][0]*.74,(i+1)/24,rows[j+1][0]*.74])
+   }
+   for(let j=-1;j<=1;j++)rod('beam',.024,.711+j*.014,0,.086,.016,1.27)
+   line('beam',v(.074,.716,.058),v(.128,.542,.127),.007,.88)
   },0,rf(-.115,.115))
  }
  function barrel(x,z){
@@ -169,7 +185,12 @@ export function streets(k, area, api) {
  function bench(x,z,yaw=0){
   front(x,z,yaw,()=>{
    for(let j of side){
-    for(let i of side)box('iron',j*.687,.223,i*.188,.063,.45,.065,.51)
+    for(let i of side){
+     line('iron',v(j*.687,.023,i*.209),v(j*.687,.418,i*.162),.033,.51)
+     box('iron',j*.687,.032,i*.207,.095,.044,.123,.47)
+     line('iron',v(j*.687,.159,i*.187),v(j*.687,.397,0),.017,.53)
+    }
+    for(let i=-1;i<=1;i++)ball('iron',j*.687,.804+i*.142,-.189-i*.021,.021,.021,.009,.64)
     box('iron',j*.687,.422,0,.068,.071,.552,.42)
     line('iron',v(j*.687,.38,-.201),v(j*.687,1.012,-.302),.044,.44)
    }
@@ -194,11 +215,17 @@ export function streets(k, area, api) {
   })
  }
  function awning(w){
-  const n=Math.floor(w/.335),pitch=.378
-  local(0,2.643,1.057,0,()=>{
-   box('ic_cloth',0,0,0,w,.049,1.893,[.494,.069,.061],1.7)
-   for(let i=0;i<=n;i+=3)box('ic_cloth',(i/n-.5)*w,.022,0,.046,.017,1.9,[.75,.41,.259])
-  },pitch)
+  const n=Math.floor(w/.335)
+  // Shallow hollows in each strip of canvas between the tensioning seams.
+  const point=(i,j)=>{
+   const u=i/(n*2),f=j/6
+   return v((u-.5)*w,3.012-.717*f-(.048+.017*(i%2))*sin(PI*f),.173+1.768*f)
+  }
+  for(let i=0;i<n*2;i++)for(let j=0;j<6;j++){
+   const faded=.81+.11*cos(.91*Math.floor(i/2))
+   plane('ic_cloth',point(i,j+1),point(i+1,j+1),point(i+1,j),point(i,j),[.547*faded,.089,.079],[i*.12,-(j+1)*.178,(i+1)*.12,-j*.178])
+   if(i%6===0)line('ic_cloth',point(i,j),point(i,j+1),.012,[.74,.439,.26])
+  }
   for(let i=0;i<n;i++){
    const x=(i/n-.5)*w
    for(let j=0;j<6;j++){
@@ -250,6 +277,8 @@ export function streets(k, area, api) {
     bench(2.4,.777)
     rod('iron',-2.37,.415,1.009,.063,.789,.39)
     rod('beam',-2.37,.828,1.009,.432,.065,.98,.432,24)
+    rod('iron',-2.37,.812,1.009,.438,.026,.55,.438,24)
+    for(const [y,r] of [[.224,.073],[.288,.081],[.713,.094],[.769,.145]])rod('iron',-2.37,y,1.009,r,.051,.48,r,12)
     for(let j=0;j<3;j++)local(-2.37,0,1.009,j*2*PI/3,()=>line('iron',v(0,.29,0),v(.305,.031,0),.026,.49))
     block(-2.37,1.009,.78,.78,.87)
 
@@ -665,7 +694,10 @@ export function streets(k, area, api) {
    local(6.45+f*4.192,y,.367,0,()=>{
     const sheet=dynamic(0,0,0,()=>{
      const size=rf(.712,1.177)
-     box('ic_cloth',0,-size/2,0,.784,size,.025,j===2?[.582,.391,.341]:1.21)
+     const p=(a,b)=>v(.784*(a/12-.5),-b*size/5-.019*sin(a*PI/12),(.018+.007*b)*cos(a*1.52+j)+b*b*.002)
+     for(let a=0;a<12;a++)for(let b=0;b<5;b++)
+      plane('ic_cloth',p(a,b+1),p(a+1,b+1),p(a+1,b),p(a,b),j===2?[.582,.391,.341]:1.21,[a/17,-(b+1)/7,(a+1)/17,-b/7])
+     for(const q of side)box('beam',q*.319,0,0,.018,.089,.035,1.62)
     })
     anim.push((t,night)=>{sheet.rotation.x=.137*sin(t*1.84+j*.52);sheet.visible=night<.68})
    },0,(2*f-1)*.243)
