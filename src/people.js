@@ -10,18 +10,14 @@ const bell=(x,w)=>exp(-x*x/(w*w))
 const shades=[0x302a25,0x523424,0x231e1b,0x804d2f,0x615248,0x32221d,0x988577]
 const coats=[0x664a38,0x633636,0x615a46,0x645044,0x425960,0x4d483f,0x324657,0x283744,0xcac6b6,0x4d433b,0x3b5961,0x28272a,0x4b5541,0x8c8271,0x724641,0x5a4f3d,0x778588,0x53443c,0x465059,0x534539,0x453440,0x252629,0x202c3c,0x19191b]
 
-// Centimetres. Each record stores positions, UVs, then normals and jaw weights.
-// The base sculpt and UVs come from Şişli Köy. The skin was baked again without wounds.
-function readSculpt(buffer){
- let byte=0
- function take(Type,count){const a=new Type(buffer,byte,count);byte+=a.byteLength;return a}
- return ['face','eyes','upper','lower','hand'].map(name=>{
-  const [n,k]=take(Uint16Array,2)
-  return {name,n,p:take(Int16Array,3*n),uv:take(Uint16Array,2*n),normal:take(Int8Array,4*n),tri:take(Uint16Array,3*k)}
- })
+// Standalone hand in centimetres, mirrored for the opposite wrist.
+function readHand(buffer){
+ const [n,k]=new Uint16Array(buffer,0,2)
+ return {n,p:new Int16Array(buffer,4,n*3),normal:new Int8Array(buffer,4+n*6,n*4),
+  tri:new Uint16Array(buffer,4+n*10,k*3)}
 }
 
-// One skin draw and one clothing draw per person. All positions start in the bind pose.
+// Each material shares a skeleton and all vertices start in the bind pose.
 function surface(){
  const pos=[],color=[],norm=[],uv=[],bones=[],weights=[],tri=[]
  function vertex(b,x,y,z,c,u,v,other=b,w=0,n=null){
@@ -91,8 +87,8 @@ function tailor(dst){
 }
 
 export async function people(DATA){
- const [sculpt,{skinMat,skinUV,hairMat,groom}]=await Promise.all([
-  fetch(DATA['residents.bin']).then(r=>r.arrayBuffer()).then(readSculpt),complexion(DATA)
+ const [palm,{skinMat,skinUV,hairMat,groom}]=await Promise.all([
+  fetch(DATA['hand.bin']).then(r=>r.arrayBuffer()).then(readHand),complexion(DATA)
  ])
  const wet=new T.MeshStandardMaterial({vertexColors:true,roughness:.27,side:T.DoubleSide})
  const wool=new T.MeshStandardMaterial({map:weave(),vertexColors:true,roughness:.84,side:T.DoubleSide})
@@ -123,32 +119,21 @@ export async function people(DATA){
   const cuff=police?0x2d3b4e:C(coat).multiplyScalar(.69)
   const locks=surface(),optics=surface()
   const {faceW,faceH,nose,brows,project,animate}=sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics})
-  const tint=C(0xffffff)
-  function sculptPart(part,b,side){
-   const {name,n,p,uv,normal,tri}=part,base=skin.count()
+  const {n,p,normal,tri}=palm
+  for(const {hand,fore,s} of sides){
+   const base=skin.count()
    for(let j=0;j<n;j++){
-    let x=p[3*j]/1000,y=p[3*j+1]/1000,z=p[3*j+2]/1000
-    const normalV=V(normal[4*j],normal[4*j+1],normal[4*j+2]).normalize()
-    let w=normal[4*j+3]/127,blend=jaw,c=tint
-    if(name==='hand'){
-     normalV.x*=side
-     // Carry the cut end inside the sleeve even when the palms turn up.
-     blend=b.parent;w=smooth(-4.3,1.3,y)
-     x=x*side+b.at.x;y+=b.at.y
-     if(killer)c=C(0x453931)
-    }else{
-     c=C(0x8e7568)
-     x*=faceW
-     y=eye+faceH*(y+(name==="upper"?.28:.4))
-     z+=2.79
-    }
-    skin.vertex(b,x,y,z,c,...skinUV(name,x,y,z,uv[2*j]/65535,uv[2*j+1]/65535),blend,w,normalV)
+    const x=p[3*j]/1000,y=p[3*j+1]/1000,z=p[3*j+2]/1000
+    const normalV=V(normal[4*j]*s,normal[4*j+1],normal[4*j+2]).normalize()
+    // Sample an unmarked area of the same complexion with local coordinates.
+    const u=.47+(x+.4*z)/64,v=.89+y/150
+    const c=C(killer?0x453931:0xffe6dc).multiplyScalar(.81+.15*normalV.z+.1*normalV.x*s)
+    // Carry the cut end inside the sleeve even when the palms turn up.
+    skin.vertex(hand,s*x+hand.at.x,y+hand.at.y,z,c,u,v,fore,smooth(-4.3,1.3,y),normalV)
    }
    for(let j=0;j<tri.length;j+=3)
-    skin.tri.push(base+tri[j],base+tri[j+(side<0?2:1)],base+tri[j+(side<0?1:2)])
+    skin.tri.push(base+tri[j],base+tri[j+(s<0?2:1)],base+tri[j+(s<0?1:2)])
   }
-  for(const part of sculpt.slice(2,4))sculptPart(part,head,1)
-  for(const {hand,s} of sides)sculptPart(sculpt[4],hand,s)
   groom({i,female,police,killer,seed,head,jaw,eye,faceW,faceH,nose,hair,brass,loft,ball,cord,patch,model,root,skin,cloth,locks,project,brows})
   const flat=[2,3,9,13,15,17,19].includes(i),peak=police||i===7
   if(peak||flat){

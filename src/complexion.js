@@ -7,9 +7,8 @@ const bell=(x,w)=>exp(-x*x/(w*w))
 
 // Centre the UV layout on the bind head. Keep the nose and lips planar,
 // stretch around the temples and reserve the far edges for ear cartilage.
-function skinUV(name,x,y,z,u,v){
+function skinUV(name,x,y,z){
  if(name==='ear')return [.5+Math.sign(x)*(12.65-z*.77)/32,(y+19)/32]
- if(name!=='face')return [2+u,v]
  const side=smooth(4,7,abs(x))
  x+=Math.sign(x)*side*max(0,8-z)*.45
  y=mix(y,-16+y*.065,1-smooth(-3,1,z))
@@ -18,10 +17,10 @@ function skinUV(name,x,y,z,u,v){
 
 export async function complexion(DATA){
  const loader=new T.TextureLoader()
- const [normalMap,roughnessMap,classic,...shades]=await Promise.all(
-  ['skinDetail','dermis','residents.jpg','rose','peach','amber','shaven','umber','weathered']
-   .map(name=>loader.loadAsync(DATA[name.includes('.')?name:name+'.webp'])))
- for(const map of [classic,...shades])map.colorSpace=T.SRGBColorSpace
+ const [normalMap,roughnessMap,...shades]=await Promise.all(
+  ['skinDetail','dermis','rose','peach','amber','shaven','umber','weathered']
+   .map(name=>loader.loadAsync(DATA[name+'.webp'])))
+ for(const map of shades)map.colorSpace=T.SRGBColorSpace
  const hairMat=new T.MeshStandardMaterial({map:fibres(),roughness:.78,vertexColors:true,side:T.DoubleSide,alphaTest:.39})
  function skinMat(i,female){
   const age=ages[i]
@@ -32,13 +31,7 @@ export async function complexion(DATA){
   const mat=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(scale,scale),
    color,vertexColors:true,roughnessMap,roughness:1})
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.classic={value:classic}
-   // Hands and teeth retain their original islands. Keep the facial
-   // fill proportional to the sky so it falls away after dark.
-   shader.fragmentShader='uniform sampler2D classic;\n'+shader.fragmentShader
-    .replace('#include <map_fragment>',`
-     if(vMapUv.x>1.5) diffuseColor *= texture2D(classic,vMapUv-vec2(2.,0.));
-     else diffuseColor *= texture2D(map,vMapUv);`)
+   shader.fragmentShader=shader.fragmentShader
     .replace('#include <opaque_fragment>',`
      float facing = max(dot(normal,normalize(vViewPosition)),0.);
      vec3 bounce = reflectedLight.indirectDiffuse * vec3(.64,.59,.56) * facing;

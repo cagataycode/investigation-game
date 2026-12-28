@@ -263,6 +263,26 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
   const [uv,c,other,w]=weights[j]
   skin.vertex(head,x,y,z,c,...uv,other,w,normals[j].normalize())
  })
+ // Rounded incisor crowns behind the lip opening, with darker gums.
+ for(const s of [-1,1])for(const upper of [true,false]){
+  const b=upper?head:jaw
+  for(let n=0;n<3;n++){
+   const x=(n+.5)*(upper?.81:.69),base=optics.count()
+   for(let j=0;j<4;j++){
+    const h=[0,.07,.53,.9][j],width=[.29,.386,.397,.32][j]
+    for(let k=0;k<=6;k++){
+     const a=PI*k/6
+     const X=s*(x+width*cos(a)),Y=-7.045+(upper?1:-1)*h+.036*n
+     const Z=11.81-.22*x*x+.19*sin(a)-.11*abs(h-.38)-(upper?0:.19)
+     optics.vertex(b,X*faceW,eye+Y*faceH,Z,C(0x9f8773).multiplyScalar(.76+.22*sin(a)-.37*h),0,0)
+     if(j&&k){
+      const f=base+j*7+k
+      optics.tri.push(f-8,f-7,f,f-8,f,f-1)
+     }
+    }
+   }
+  }
+ }
  const iris=C([0x725440,0x597362,0x496170,0x7d613e,0x6a826e,0x554539,0x597077][i%7])
  for(const e of eyes){
   const n=36,base=optics.count()
