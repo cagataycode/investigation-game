@@ -1,3 +1,4 @@
+import {dress,weave} from './tailor.js'
 import * as T from 'three'
 
 const {sin,cos,PI,abs,max,min,sqrt,acos,atan2,exp}=Math
@@ -85,19 +86,6 @@ function tailor(dst){
   for(const i of g.index.array)dst.tri.push(start+i)
  }
  return {loft,ball,cord,patch}
-}
-
-function weave(){
- const data=new Uint8Array(128*128*4)
- for(let y=0;y<128;y++)for(let x=0;x<128;x++){
-  const i=(128*y+x)*4
-  const grain=15*sin(87*x+16*y*y)+10*cos((x+y)*PI*.5)+8*cos((x-y)*PI*.25)
-  data[i]=data[i+1]=data[i+2]=220+grain;data[i+3]=255
- }
- const tex=new T.DataTexture(data,128,128)
- tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true
- tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
- return tex
 }
 
 export async function people(DATA){
@@ -245,81 +233,7 @@ export async function people(DATA){
    if(i===8)loft(head,ivory,[[172.42,9.41,11,2],[176,11.41,11.4,2],[180,8,9.71,2],[180.1,0,0,2]],20,.21)
   }
 
-  const apron=[0,1,3,10,13,16,19].includes(i)
-  const tie=police||killer||[5,7,9,11].includes(i)
-  const w=waist,belly=11.2+(width-1)*9
-  const apronColor=i===19?0x503225:i===10?0x6a726a:0xb6ab92
-  const pants=female?cuff:police?coat:i===3?0x394550:0x35312d
-  const skirt=(p,a,k)=>{
-   const leg=sides[p.x<0?0:1],load=1-smooth(63,95,p.y)
-   if(p.y<49)return [leg.thigh,leg.shin,1-smooth(25,49,p.y)]
-   return [hips,leg.thigh,load]
-  }
-  if(female||killer)loft(hips,pants,[[31,23,17,0,0,.62],[32,23.5,17.33],[43,22.64,16],[64,21.6,14.1],[83,20.36,14],[91,19.5,13],[104,w,11]],32,.82,skirt)
-  else ball(hips,pants,0,92,0,18,11,12.4,0,18)
-  loft(chest,coat,[[84,18.3,13.41],[85,18.71,13.23],[94,18.4,13],[100,w+1,belly],[104,w,belly],[110,w-.21,belly+.2],[115,w+.51,belly+.4],[122,17.4,12.36],[131,19,13.2],[138,20.5,12.63],[143,21.8,11.28],[146,22,10.36],[149,18.6,9.66],[151.5,11.57,8.68],[152,7.5,7.76],[152.1,0,0]],28,.25,p=>[hips,chest,smooth(91,113,p.y)])
-  const collar=police?coat:ivory
-  loft(chest,collar,[[148,9.7,9.45],[151,9.12,9.28],[154,8.37,8.34],[154.36,6.21,6]],22)
-  if(tie){
-   patch(chest,ivory,[[-7,149,10.83],[0,126,14.31],[7,149,10.83]])
-   patch(chest,coal,[[-1.3,148,11.74],[-2.17,132,14.29],[0,126,14.5],[2.17,132,14.29],[1.3,148,11.74]])
-   ball(chest,coal,0,147,11.6,2.04,2.09,1.2)
-  }
-  for(const s of [-1,1]){
-   const panel=(c,pts)=>patch(chest,c,pts.map(([x,y,z])=>[s*x,y,z]))
-   if(tie||female){
-    const lapel=C(coat).multiplyScalar(1.31)
-    panel(lapel,[[6,150,10.88],[13.2,144,9.63],[9,141.41,12.7],[12.68,139.76,11.41],[0,122,14.36]])
-    panel(collar,[[0,150,11.31],[6,152,8.24],[8,148,10.97],[4.4,142,13.51]])
-   }
-   if(peak||killer){
-    panel(cuff,[[5.17,129,13.41],[15.43,129,8.63],[15.43,118,7.4],[5.17,118,12.53]])
-    panel(coat,[[5,129.44,13.84],[15.81,129.44,9.11],[15.81,126,9.1],[10,124,11.56],[5,126,13.89]])
-    ball(chest,brass,10*s,126,11.83,.77,.77,.47)
-    ball(chest,cuff,15*s,149.11,1,6.42,1.08,3.02,-s*.245)
-    ball(chest,brass,10.7*s,150.88,1,.81,.73,.81)
-   }
-   if(apron)cord(chest,apronColor,[[s*7,151,7],[s*9,145,10.75],[s*9.15,136,12.65]],1.37)
-  }
-  if(apron){
-   const rows=[[45,20,16],[47,20,16.3],[68,19.86,15.2],[88,18,14.74],[104,w,belly+1.53],[115,11,belly+1.82],[129,11,14.81],[137,11,14.54]]
-   loft(hips,apronColor,rows,22,.31,(p,a,k)=>{
-    const angle=(a-PI)*.47
-    p.x=rows[k][1]*sin(angle)
-    p.z=rows[k][2]*(.45+.55*cos(angle))
-    if(p.y<95)return skirt(p)
-    return [hips,chest,smooth(91,113,p.y)]
-   })
-  }else{
-   for(let k=0;k<4;k++)ball(chest,peak?brass:coal,.46,110+5*k,k<2?belly+1:13.41,.84,.84,.51)
-  }
-  loft(hips,apron?apronColor:leather,[[100,w+1.51,belly+1.52],[104.2,w+1.29,belly+1.44]],24)
-  if(!apron)cord(hips,brass,[[-2.55,104,belly+1.79],[2.55,104,belly+1.79],[2.55,100.21,belly+1.79],[-2.55,100.21,belly+1.79],[-2.55,104,belly+1.79]],.34)
-  for(const {s,arm,fore,thigh,shin,foot} of sides){
-   const x=s*19.4,l=s*9
-   loft(arm,coat,[[89,4.76,4.71],[91,4.91,4.86],[95,5.1,5],[99,5.86,5.51],[106,6.12,6.1],[110,5.76,5.73],[112,6.22,6.78],[114,5.8,6.1],[116,6.4,6.3],[121,6.51,6.7],[133,7.36,7.15],[141,7.61,8.35],[145,6.62,7.68],[148,4.84,5.31],[150,0,0]],16,.27,p=>{
-    p.x+=x;return [fore,arm,smooth(109,120,p.y)]
-   })
-   loft(fore,cuff,[[88,3.8,3.97,0,x],[88.34,5.01,5.17,0,x],[92,5.21,5.26,0,x],[92.4,4.78,4.81,0,x]],14)
-   if(tie)loft(fore,ivory,[[86.75,4.16,4.33,0,x],[89,4.31,4.64,0,x]],14)
-   for(let j=0;j<2;j++)ball(fore,peak?brass:coal,x+s*5.13,89.41+j*1.52,0,.32,.57,.57)
-   if(police){
-    for(let k=0;k<3;k++){
-     const y=135-k*2.35
-     patch(arm,ivory,[[x+s*6,y,4.83],[x+s*7.9,y-2.7,0],[x+s*7.9,y-4.1,0],[x+s*6,y-1.42,4.83]])
-     patch(arm,ivory,[[x+s*6,y,-4.83],[x+s*7.9,y-2.7,0],[x+s*7.9,y-4.1,0],[x+s*6,y-1.42,-4.83]])
-    }
-   }
-   if(!female){
-    loft(thigh,pants,[[8,7.48,8.21],[10,7.43,8.56],[11,7.26,7.41],[13,7.51,8.11],[15,7.02,7.44],[24,7.01,7.35],[36,7.41,7.89],[43,7.17,7.52],[46,7.55,7.89],[49,7.16,7.91],[52,7.61,8.14],[61,8.62,8.96],[74,9.23,10.34],[86,9.71,11.06],[94,9.11,10.72]],16,.36,p=>{
-     p.x+=l;return [shin,thigh,smooth(43,54,p.y)]
-    })
-   }else loft(shin,0x76513f,[[6,3.22,3.6,0,l],[14,3.21,3.6,0,l],[31,5.15,5.4,-1,l],[42,5.18,5.39,-1,l],[50,4.68,5,0,l]],14)
-   const shoe=i%3?coal:leather
-   loft(foot,0x171413,[[.25,5.47,13.43,5,l],[1.82,5.97,14,5,l],[2.28,5.86,13.89,5,l]],18)
-   loft(foot,shoe,[[1.89,5.88,13.85,5,l],[3.25,5.83,13.61,5,l],[5.16,5.44,12.76,5,l],[6.26,5.24,10.53,3.11,l],[8.93,4.72,7.11,.8,l],[13.31,4.52,5.63,0,l],[14,3.62,4.55,0,l]],18,.086)
-   for(let j=0;j<3;j++)cord(foot,0x594a3f,[[l-2,7+j*.71,11.7-j*1.3],[l,7.3+j*.71,12.41-j*1.3],[l+2,7+j*.71,11.7-j*1.3]],.14,4)
-  }
+  dress({i,female,police,killer,seed,width,waist,hips,chest,sides,cloth,loft,ball,cord,patch,coat,ivory,coal,leather,brass,cuff})
   model.updateMatrixWorld(true)
   const skeleton=new T.Skeleton(bones)
   skin.attach(model,skeleton,skinMat);cloth.attach(model,skeleton,wool)
