@@ -493,7 +493,18 @@ export function streets(k, area, api) {
    const n=Math.ceil(w/.397)
    for(let j=0;j<n;j++)
     local(w*((j+.5)/n-.5),h,rf(-.031,.031),rf(-.09,.09),()=>{
-     box(rf()<.64?'moss':'rock',0,0,0,w/n-.01,rf(.15,.256),.537,rf(.79,1.53))
+     const r=w/n*.514,d=rf(.245,.283),top=rf(.091,.173)
+     const corners=[[-r+.044,d],[r-.058,d],[r,d-.041],[r,-d+.059],[r-.033,-d],[-r+.062,-d],[-r,-d+.038],[-r,d-.062]]
+     const mat=rf()<.48?'moss':'rock',c=rf(.87,1.56)
+     const low=corners.map(([x,z])=>v(x,-.116,z))
+     const high=corners.map(([x,z])=>v(x*rf(.74,.97),top+rf(-.022,.025),z*rf(.76,.97)))
+     for(let i=0;i<8;i++){
+      const q=(i+1)%8
+      plane(mat,low[i],low[q],high[q],high[i],[.47,.47,c,c],[.13,.2,.13+low[i].distanceTo(low[q])*.63,.34])
+      const p=v(0,top+.018,0)
+      plane(mat,high[i],high[q],p,p,c,[.42,.4,.42+high[i].distanceTo(high[q])*.63,.54])
+     }
+     if(rf()<.23)k.card(14,0,-.167,.281,0,.364,.266,.91,-.037)
     },rf(-.07,.07),rf(-.11,.11))
   })
  }
