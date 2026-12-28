@@ -49,8 +49,10 @@ for(const state of phases.values()){
   for(const other of all){
    if(other.index!==r.index&&other.area===r.area)assert.ok(Math.hypot(r.x-other.x,r.z-other.z)>=1,r.name)
   }
-  assert.ok(Math.abs(r.x)===(r.area==='town'?3.3:2.9))
   const copy={...structuredClone(state),area:r.area}
+  const target=targets(copy).find(q=>q.id===r.id)
+  assert.deepEqual([target.x,target.z],[r.x,r.z])
+  assert.ok(Math.hypot(r.lookX-r.x,r.lookZ-r.z)>.1,r.name)
   const p=act(copy,r.id)
   assert.equal(p.index,r.index)
   assert.ok(p.text&&p.choices.length>=2)

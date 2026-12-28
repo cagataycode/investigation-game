@@ -201,28 +201,20 @@ function streetLife(make,areas){
    const a=actors.get(index),{root}=a,api=areas[area]
    if(root.parent!==api.group)api.group.add(root)
    const d=hypot(player.x-x,player.z-z)
-   const close=d<2.6||talking===index
-   const other=all.find(p=>p!==q&&hypot(p.x-x,p.z-z)<2.33)
-   const phase=(t+index*5.31)%15
-   const moving=!close&&!other&&phase<1.37
-   const offset=moving?.23*sin(phase*PI/1.37):0
-   const loc={x:x-Math.sign(x)*offset+.15*sin(index*3.69),z:z+.09*cos(index*5.25)}
-   for(let j=0;j<3;j++){
-    for(const b of api.blocks)push(loc,b,.294)
-    for(const b of occupied)push(loc,b,.71)
-   }
-   occupied.push({...loc,c:1,s:0,w:0,d:0})
+   // Only the person addressed breaks from their work or conversation.
+   const close=talking===index||d<1.17&&talking==null
+   occupied.push({x,z,c:1,s:0,w:0,d:0})
    root.visible=d<43
    if(!root.visible)continue
    const fresh=x!==a.x||z!==a.z||t-a.last>.35
    const p=root.position
-   p.set(loc.x,area==='town'?(abs(loc.x)<3.24?-.056:.01):-.006,loc.z)
-   const aim=close?player:other
-   const yaw=aim?atan2(aim.x-p.x,aim.z-p.z):x>0?-PI*.5+.35*cos(index):PI*.5+.37*cos(index)
+   const floor=area==='village'?-.006:abs(x)<3.24?-.056:abs(x)<3.46?.01:-.005
+   p.set(x,floor,z)
+   const yaw=close?atan2(player.x-x,player.z-z):atan2(q.lookX-x,q.lookZ-z)
    const turn=yaw-root.rotation.y
    root.rotation.y+=atan2(sin(turn),cos(turn))*(fresh?1:1-exp(-dt*(close?11:3)))
    if(fresh||d<13||t-a.last>.094){
-    a.update(t,moving,talking===index)
+    a.update(t,false,talking===index)
     a.last=t
    }
    a.x=x;a.z=z
