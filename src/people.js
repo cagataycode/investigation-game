@@ -135,6 +135,7 @@ export async function people(DATA){
   const ivory=0xddd4bd,coal=0x211c19,leather=0x37261e,brass=0xb99c63
   const cuff=police?0x2d3b4e:C(coat).multiplyScalar(.69)
   const faceW=(female?.943:1)+.066*cos(seed+4),faceH=(female?.938:1)+.045*sin(seed)
+  const eyes=[-1,1].map(s=>bone(head,s*3.25*faceW,eye-.15*faceH,10.25))
   const tint=C(0xffede1).multiplyScalar(1.11+.18*sin(seed+1))
   const chin=(female?.70:.84)+.07*sin(seed+2)
   const nose=(female?-.99:-.22)+.54*cos(seed)
@@ -156,10 +157,13 @@ export async function people(DATA){
       w=(1-smooth(1.51,2.1,dist))*smooth(-.23,.1,y-.09*(sideX-3.35))
       blend=lid
      }
-     if(name==='eyes')c=C(0xfff8ed)
+     if(name==='eyes'){c=C(0xe9ddd2);w=1;blend=eyes[x<0?0:1]}
      if(name==='face'&&female&&z>8.5&&Math.hypot(x*.32,(y+7.38+.055*x*x)*.9)<1)c=C(0xe59a90)
      // Narrow the mandible independently from the cheeks and tuck the neck inside the collar.
      x*=faceW*mix(chin,1,smooth(-11,-2.5,y))*mix(1,.59,neck)
+     // Soften the broken bridge and vary cheek fullness without moving the eyelids.
+     x-=.44*bell(y+1.9,1.3)*smooth(8.5,10.5,z)*bell(sideX,1.7)
+     z+=(.24+.32*sin(seed))*bell(y+4.8,2.1)*bell(sideX-4.1,1.66)*front
      z+=nose*bell(sideX,1.93)*bell(y+3.45,2.2)*front
      z-=front*bell(y-1.6,1.18)*(female?.77:.22)
      z=mix(z,z*.51-1.4,neck)
@@ -321,6 +325,10 @@ export async function people(DATA){
   skin.attach(model,skeleton,skinMat);cloth.attach(model,skeleton,wool)
   model.scale.set(width*.01,height*.01,.01)
 
+  // Some residents hold one wrist low in front. Others favour a bent elbow.
+  const clasp=[1,4,8,11,14,16,18,21].includes(i)
+  const leading=cos(seed+1)>.05?1:-1
+  const restBend=.27+.38*(.5+.5*cos(seed*1.6))
   let walk=0,speech=0,prayer=0,last
   const down=V(0,-1,0),aim=V(),turn=new T.Quaternion(),offset=new T.Quaternion()
   function update(t,moving=false,talking=false,ritual=false){
@@ -332,29 +340,45 @@ export async function people(DATA){
    const phase=5.28*t+seed,step=sin(phase),breath=sin(t*1.86+seed)
    const sway=sin(.86*t+seed),accent=sin(t*4.2+seed)*sin(t*1.9)
    const opening=speech*max(0,.35+.27*sin(t*24.6)+.22*sin(t*14.73+1)+.17*sin(t*31))
-   hips.position.y=88.73-4.21*walk*step*step-.39*prayer
-   hips.position.x=1.47*cos(phase)*walk+.49*sway*(1-walk)
-   chest.rotation.set(.035+.011*breath+.065*walk+.149*prayer+.041*speech*accent,
-    -.081*step*walk+.035*sway*(1-walk),-.021*sway-.02*walk*cos(phase))
+   const idle=police?0:(1-walk)*(1-prayer)
+   const loose=idle*(1-.79*speech)
+   const balance=(2.25*leading+1.19*sin(t*.57+seed))*idle
+   hips.position.y=88.73-.63*idle-4.21*walk*step*step-.39*prayer
+   hips.position.x=balance+1.47*cos(phase)*walk+.49*sway*(1-walk)
+   chest.rotation.set(.035+loose*(.033+.042*cos(seed))+.011*breath+.065*walk+.149*prayer+.041*speech*accent,
+    loose*.118*sin(seed+2)-.081*step*walk+.035*sway*(1-walk),idle*.053*leading-.021*sway-.02*walk*cos(phase))
    const blink=bell((t+index*.17)%(3.4+.84*cos(seed))-.3,.073)
-   head.rotation.set((police?.169:0)+.023*sin(t*1.7+seed)+.056*speech*accent+.36*prayer-.051*walk,
-    .171*sin(.84*t+seed)*(1-.84*speech)*(1-prayer)+.034*sin(t*2.73),
-    .039*sin(t*1.26+seed)+.031*speech*accent)
+   const glance=Math.tanh(3.2*sin(t*1.33+seed)+sin(t*3.6))
+   for(const e of eyes)e.rotation.set(.045*loose*cos(t*.92+seed),.095*loose*glance,0)
+   head.rotation.set((police?.169:0)+loose*(.051+.108*sin(seed+1))+.023*sin(t*1.7+seed)+.056*speech*accent+.36*prayer-.051*walk,
+    .101*loose*cos(seed)+.171*sin(.84*t+seed)*(1-.84*speech)*(1-prayer)+.034*sin(t*2.73),
+    idle*(.092*cos(seed*1.73)-.046*leading)+.039*sin(t*1.26+seed)+.031*speech*accent)
    lid.rotation.x=.88*max(blink,prayer)
    jaw.rotation.x=.142*opening
    for(const {s,arm,fore,hand,thigh,shin,foot} of sides){
     // Solve the hip and knee against an ankle target. The returning foot clears the ground.
     const swing=max(0,s*cos(phase)),lift=walk*9.3*swing*swing
-    const z=walk*s*25.55*step+(1-walk)*s*3.1
+    const z=walk*s*25.55*step+(1-walk)*s*3.1+idle*s*(2.5+3*sin(seed))
     const dy=hips.position.y-8-lift,d=min(80.99,Math.hypot(dy,z))
     const knee=acos((d*d-40*40-41*41)/(2*40*41))
+    // Counter the sideways weight shift at the ankles.
+    thigh.rotation.z=-balance/81
     thigh.rotation.x=-atan2(z,dy)-atan2(41*sin(knee),40+41*cos(knee))
     shin.rotation.x=knee
-    foot.rotation.set(-thigh.rotation.x-knee+lift*.033,s*.097*(1-.63*walk),0)
+    foot.rotation.set(-thigh.rotation.x-knee+lift*.033,s*(.097*(1-.63*walk)+idle*(s===leading?.051:.169)),-thigh.rotation.z)
     const gesture=speech*(s<0?.84:.19)*(.65+.35*sin(t*2.68+seed))
-    arm.rotation.set(mix(.09+.354*walk*s*step+.021*breath-.22*gesture,-.35,prayer),
-     .056*s,mix(s*(.154+.025*sway+.123*gesture),s*.03,prayer))
-    fore.rotation.set(-.247-.108*walk-.84*gesture+.037*sway,0,-s*.05)
+    const bend=loose*(s===leading?restBend:.122)
+    const hold=clasp?idle*(1-speech):0
+    arm.rotation.set(mix(.09+.33*bend+.354*walk*s*step+.021*breath-.22*gesture,-.35,prayer),
+     .056*s,mix(s*(.154+.031*bend+.025*sway+.123*gesture),s*.03,prayer))
+    arm.rotation.x=mix(arm.rotation.x,-.218+s*.035,hold)
+    arm.rotation.z=mix(arm.rotation.z,s*.086,hold)
+    fore.rotation.set(-.247-bend-.108*walk-.84*gesture+.037*sway,-s*.17*bend,-s*(.05+.14*bend))
+    if(hold>.001){
+     offset.copy(arm.quaternion).invert()
+     aim.set(-s*14.8,-10+s*2.7,14.4+s*1.4).normalize().applyQuaternion(offset)
+     fore.quaternion.slerp(turn.setFromUnitVectors(down,aim),hold)
+    }
     if(prayer>.001){
      // Elbows stay outside the ribs while the wrists meet in front of the sternum.
      offset.copy(arm.quaternion).invert()
@@ -362,6 +386,11 @@ export async function people(DATA){
      turn.setFromUnitVectors(down,aim);fore.quaternion.slerp(turn,prayer)
     }
     hand.rotation.set(.082+.11*gesture,s*.12,-s*.09)
+    if(hold>.001){
+     offset.multiplyQuaternions(arm.quaternion,fore.quaternion).invert()
+     turn.setFromEuler(new T.Euler(-.08,-s*.1,-s*1.07,'ZXY'))
+     hand.quaternion.slerp(offset.multiply(turn),hold)
+    }
     if(prayer>.001){
      offset.multiplyQuaternions(arm.quaternion,fore.quaternion).invert()
      turn.setFromAxisAngle(V(1,0,0),-PI+.095)
