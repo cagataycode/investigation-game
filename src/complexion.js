@@ -25,7 +25,17 @@ export async function complexion(DATA){
  // Sky reflected from fine hair is most visible at grazing angles.
  // Use the scene's indirect illumination so this also fades in darkness.
  hairMat.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <map_fragment>',`
+    #include <map_fragment>
+    // Sparse brows reveal skin between the fibres at their roots and tips.
+    if(vMapUv.y<.243){
+     float density = smoothstep(.015,.23,vMapUv.x)*(1.-smoothstep(.59,.99,vMapUv.x));
+     float edge = abs(vMapUv.y-.127)*9.;
+     float coverage = clamp(.08+.27*(1.-density)+.29*edge+.25*(1.-sampledDiffuseColor.a),0.,.78);
+     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.39,.196,.134),coverage);
+    }`)
+   .replace('#include <opaque_fragment>',`
    float rim = 1.-abs(dot(normal,normalize(vViewPosition)));
    float glint = pow(max(0.,dot(normal,normalize(vec3(-.2,.69,.74)))),8.);
    vec3 sky = reflectedLight.indirectDiffuse / max(diffuseColor.rgb,vec3(.008));
@@ -33,8 +43,8 @@ export async function complexion(DATA){
    #include <opaque_fragment>`)
  }
  function skinMat(i,female){
-  const age=ages[i===23?21:i]
   if(i===23)i=21
+  const age=ages[i]
   const map=shades[female?(age>=53?2:[1,6,8,16].includes(i)?0:1):age>=51?5:[0,2,15,17,19].includes(i)?4:3]
   const scale=(female?.46:.57)+age*.004
   const color=new T.Color([0xfffaf5,0xffeee6,0xe9d5bd,0xf6eae9,0xf1dfd1,0xfff6ef][i%6])
@@ -198,12 +208,12 @@ function groom({i,female,seed,head,jaw,eye,faceW,faceH,hair,brass,ball,cord,proj
    const x=s*(.88+4.98*t)*faceW
    const arch=sin(PI*t*(.93+.085*cos(seed)))*(female?.52:.36)+
     (.18*sin(seed)+.09*cos(seed+s))*t+.068*sin(t*9+seed)
-   const thick=(female?.93:1.22)+.19*sin(seed)
-   const y=yAt(1.19+(female?.19:0)+arch+(v-.5)*thick*(.51+.49*smooth(.0,.23,t)-.75*t**2))
+   const thick=(female?1.12:1.29)+.19*sin(seed)
+   const y=yAt(1.19+(female?.19:0)+arch+(v-.5)*thick*(.67+.33*smooth(0,.23,t)-.67*t**2))
    const z=project(x,y)??10
    // Taper into the complexion along both edges and at the roots.
    const fade=1-sin(v*PI)*smooth(0,.27,t)*(1-smooth(.62,1,t))
-   const shade=(pale?.66:female?1.21:1.13)*(1+fade*1.7)
+   const shade=(pale?.58:female?.94:1.01)*(1+fade*.52)
    return [x,y,z+.042+.039*sin(v*PI),t,505-v*113,shade]
   })
   if(i===1||i===20)ball(head,brass,s*7.04*faceW,yAt(-4.81),2.75,.39,.61,.41)
