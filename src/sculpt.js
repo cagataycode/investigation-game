@@ -218,11 +218,12 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
      const rim=bell(h,.095),crease=bell(h-.46+.08*cos(seed),.113)
      const shell=gazeZ-3+1.4+.163-.72*dist*dist
      const lid=shell+.102*bell(h-.17,.17)-.041*rim-.122*crease
-     const fold=bell(h+.36,.26)*(.035+.049*age)-.033*bell(h+.62,.14)
+     const fold=bell(h+.36,.26)*(.023+.042*age)-.023*bell(h+.62,.14)
      const blend=smooth(.37,1.28,dist)
      const bulge=lid+max(0,z-lid)*blend
      z=mix(z,mix(bulge,z,smooth(.89,1.58,dist)),mask)
-     z+=mask*fold*bell(dx,1.35)
+     // Blend the lower orbital margin gently into the cheek.
+     z+=mask*(fold+.134*bell(h+1.17,.54))*bell(dx,1.35)
      shade*=1-mask*bell(dx,1.62)*(.044+.2*crease+rim*(upper?.78:.36))
      if(abs(h)<.98){
       b=upper?lids[side]:lower[side]
@@ -348,7 +349,7 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
    for(let j=0;j<7;j++){
     const X=x+r*cos(TAU*j/7),Y=y+r*sin(TAU*j/7)
     const z=1.4*sqrt(1-(X/1.64)**2-(Y/1.44)**2)+.012
-    optics.vertex(e,e.at.x+X,e.at.y+Y,e.at.z+z,C(0xe3edff).multiplyScalar(1.74),0,0)
+    optics.vertex(e,e.at.x+X,e.at.y+Y,e.at.z+z,C(0xe3edff).multiplyScalar(2.07),0,0)
     if(j>=2)optics.tri.push(f,f+j-1,f+j)
    }
   }
@@ -359,6 +360,21 @@ export function sculptHead({i,female,eye,head,jaw,bone,skin,skinUV,optics}){
   if(j&&side===edge[j-1][0])optics.tri.push(k-2,k,k+1,k-2,k+1,k-1)
  }
  const focus=V()
+ // The lash ribbons follow the same lid weights as the wet margin.
+ for(let j=0;j<edge.length;j++){
+  const [side,p,w]=edge[j],s=side?1:-1
+  const spread=(abs(p.x)-gazeX)/1.44
+  const length=(female?.32:.21)*(.88+.17*sin(j*9))*(1-.55*spread**2)
+  const k=optics.count()
+  for(let n=0;n<3;n++){
+   const t=n/2
+   for(const sign of [-1,1])optics.vertex(head,
+    p.x+s*(.28+spread*.63)*length*t+sign*.026*(1-t),
+    p.y+.028+length*(.55*t*t-.12*t),p.z+.05+t*length,
+    C(0x39211b),0,0,lids[side],w)
+   if(n){const l=k+n*2;optics.tri.push(l-2,l-1,l,l-1,l+1,l)}
+  }
+ }
  function animate(t,speech,opening,prayer,loose,blink,accent,listener){
   const glance=Math.tanh(5*sin(t*1.14+seed)+1.4*sin(t*2.7))
   const shut=max(blink,prayer)
